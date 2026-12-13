@@ -34,6 +34,9 @@ def run(path, folder, capture=None):
         if "event_classifier" in fitted:
             from event_scope import classify
             fields, probability, scope = classify(fitted,pair,capture or date)
+            if "title_mode" in fitted:
+                from headings import extract
+                fields = extract(fitted, pair, fields)
         elif "roles" in fitted:
             from venue import venue_predict
             fields, probability = venue_predict(fitted,pair,capture or date)

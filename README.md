@@ -2,9 +2,15 @@
 
 FlyerSnap reads a campus event flyer and proposes five calendar fields — title, date, start time, venue and admission status. This CS 441 proof of concept compares Tesseract and RapidOCR with logistic regression for event detection and text classification. A combined pipeline ranks venue candidates from both engines. Date, time and admission use parsing rules.
 
-**Review every prediction.** Venue extraction is the main limitation. The command-line program returns a candidate record for review. Calendar export is future work.
+**Review every prediction.** Stylised titles and incomplete venue details still need correction. The command-line program returns a candidate record for review. Calendar export is future work.
 
 ## Current development model
+
+[Stage 4](stage4.py) ranks nearby heading lines from both OCR engines. It uses their layout, checks for sponsor text and compares title candidates with the predicted venue. The [development comparison](runs/title01/manifest.json) found 9/16 exact titles on validation, up from 2/16. Across five grouped training folds the count rose from 8/63 to 18/63. Validation records with all five fields correct increased from 2/16 to 8/16. The classifier and the other four fields were unchanged.
+
+The development images informed model selection. Both historical test partitions remain separate.
+
+## Single-event classification
 
 [Stage 3](stage3.py) adds a single-event classifier and admission checks to the venue model. It recognises bounded giveaways and appointment-based events, and flags recurring services and separate schedules. The [comparison](runs/scope01/manifest.json) records 24/25 correct classifications on validation, up from 21/25. It found all 16 single events. A donation drive was the one false positive. Across five grouped training folds the count increased from 69/94 to 91/94. These are development results. Neither historical test set entered Stage 3.
 
@@ -65,11 +71,11 @@ New-Item -ItemType Directory -Path work -Force | Out-Null
 Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -OutFile work/eng.traineddata
 & $py prepare.py --ocr
 & $py tess.py
-& $py stage3.py runs/localScope
-& $py predict.py Data/batch02/internet/IMG_2789.PNG --capture 2026-12-13 --run runs/localScope
+& $py stage4.py runs/localTitles
+& $py predict.py Data/batch02/internet/IMG_2747.PNG --capture 2026-12-13 --run runs/localTitles
 ```
 
-Stage 3 verifies the Stage 2 inputs and refits the baseline from the OCR caches. To run the venue experiment separately, use `& $py stage2.py runs/localVenue`.
+Stage 4 verifies the input hashes and rebuilds the Stage 3 baseline from the OCR caches. It checks that each fold reproduces the original classifier threshold and scores. The [title extractor](headings.py) learns its vocabulary and candidate ranking from the training partition of each fold. To replay the earlier experiments separately, use `& $py stage3.py runs/localScope` or `& $py stage2.py runs/localVenue`.
 
 The [training line labels](venue_spans.csv) reference original RapidOCR line indices and text hashes. An OCR mismatch stops the run to prevent training on shifted lines. The local model is saved as `fusion.joblib`. Select the run explicitly with `--run`. Without that flag the CLI still uses the pilot.
 
