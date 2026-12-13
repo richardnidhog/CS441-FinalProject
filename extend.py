@@ -29,6 +29,11 @@ def append(batch, apply):
     path = Path("annotations.csv")
     old_hash = key(path)
     additions = read_csv(batch)
+    if Path("batch02.csv").exists():
+        reserved = read_csv("batch02.csv")
+        if ({r["sha256"] for r in additions} & {r["sha256"] for r in reserved} or
+                {r["group"] for r in additions} & {r["group"] for r in reserved}):
+            raise ValueError("Batch 02 hashes and groups are already assigned")
     combined = merge(dataset(),additions,read_csv(WORK/"inventory.csv"))
     for r in additions:
         if key(Path(r["file"]))!=r["sha256"]:

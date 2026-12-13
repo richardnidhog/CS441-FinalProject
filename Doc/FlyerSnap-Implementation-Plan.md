@@ -1,50 +1,35 @@
 # FlyerSnap final project plan
 
-**Deadline — Sunday, 13 December 2026, 11:59 p.m. No late days.** Revised 12 December against the two-page CS 441 final specification (local PDF). This replaces the six-week schedule. The [technical handover](FlyerSnap-Technical-Handover.md) contains the commands, model details, results and live log. The original pitch (local PDF) describes the product vision.
+**Deadline — Sunday, 13 December 2026, 11:59 p.m. No late days.** Revised 13 December against the two-page CS 441 final specification (local PDF). This replaces the six-week schedule. The [technical handover](FlyerSnap-Technical-Handover.md) contains the commands, model details, results and live log. The original pitch (local PDF) describes the product vision.
 
 ## Decision
 
 Proceed with FlyerSnap as a machine learning proof of concept. UIUC students need to capture event details from a flyer between classes. A single smartphone image and an optional collection date produce a proposed calendar record that the student must check. The current command-line interface demonstrates the input and output. The specification permits a minimal interface or an explanation of the proposed application.
 
-**Primary question.** On unfamiliar events, how often does each pipeline recover the correct date, start time and venue together? Compare the trained Tesseract and RapidOCR pipelines with the same classifier family and scoring rules. This isolates a change in OCR backend. The pilot also varied logistic regression regularisation. These are two pipelines sharing one classifier family. Describe the change from the pitch's proposed vision-language comparison explicitly. The supplied specification does not require a specific model family. Check any additional commitments in the full proposal or grading tab.
+**Primary question.** On unfamiliar events, how often does each pipeline recover the correct date, start time and venue together? Compare the trained Tesseract and RapidOCR pipelines with the same classifier family and scoring rules. The Batch 02 comparison also includes a combined pipeline with a venue ranker and revised parsing. The comparison with the pilot measures the combined effect of those changes and retraining. The pilot also varied logistic regression regularisation. Describe the change from the pitch's proposed vision-language comparison explicitly. The supplied specification does not require a specific model family. Check any additional commitments in the full proposal or grading tab.
 
 Defer the web interface, calendar export, synthetic data and vision-language fine-tuning until the required evidence and submission are secured. The proposed 90% critical-field and 80% all-five accuracies remain goals. Report misses and limitations honestly.
 
-## Immediate work in priority order
+## Status on 13 December
 
-| When | Work | Completion check |
-| --- | --- | --- |
-| Dec 12, now | Verify access to Gradescope, the separate grading tab and the templates linked below. Identify who owns data review, evaluation and submission. Start preparing accessible code and data links. | Confirm the roster and that a grader can open the code. A report without a valid code link will not be graded. |
-| Dec 12, in parallel | Lock the two existing pipelines and scoring rules. Set aside new evaluation events outside the recursively scanned Data folder. Start an independent manual transcription of each event. | One primary image per unseen event, source recorded, group overlap checked against all 67 pilot groups, five labels reviewed before predictions. |
-| Dec 13, morning | Complete collection and label review. Review the 32 provisional pilot event records separately, starting with ambiguous dates, times and venues. | Record actual counts by source, capture date, unavailable fields, disagreements and decisions. Preserve the original pilot CSV. |
-| Dec 13, early afternoon | Run both frozen models on identical new inputs. Tabulate results, compare matched outcomes and inspect failures. | Save raw outputs, per-event scores, paired counts and a readable comparison table. State the limits of the sample. |
-| Dec 13, afternoon | Complete the official report template. Team members must create the slides and video themselves. | Report includes acknowledgements, individual contributions, code and data links or a confidential-data description. Video runs 5–6 minutes, including any demo. |
-| Dec 13, evening | Check link access from another account, playback and final upload instructions. Submit early and verify the receipt. | One Gradescope report per group with all members added and pages assigned to graded sections. Confirm the video delivery method in the template or course portal. |
+The [Batch 02 evaluation](Batch02-Results.md) is complete. The validation-selected pipeline recovered 13 of 18 date and start pairs on flyers with all three critical details. Only one record had all three correct. Use this as a review tool and defer automatic export. The original pilot remains a separate benchmark.
 
-The timing above is a suggested work schedule. Only the deadline is fixed by the supplied PDF. It recommends teams of 2–4. The proposal and peer review components total 50 points, with up to 150 points for the final report and video.
-
-## What we have and what is missing
-
-| Source | Images | Single-event images | Use |
-| --- | ---: | ---: | --- |
-| Team photos | 50 | 11 | Camera photographs of posted material |
-| Internet | 22 | 21 | Digital flyers and screenshots |
-| Total | 72 | 32 | Pilot development and diagnostic evidence |
-
-[Batch 01 source register](../batch01-sources.csv) maps old paths to current ones by SHA-256. Confirm the source and record original URLs or capture locations where available. The source folders do not define the training, validation and test splits. One showcase appears in both categories. Keep all versions of the same event together.
-
-The [pilot test](../runs/pilot/test.json) contained eight event images from seven distinct events. RapidOCR got 8/8 dates and 7/8 start times correct but 0/8 exact venues. Tesseract achieved 1/8 calendar-ready records, RapidOCR 0/8. The team should investigate missing building names, sponsor text and merged OCR words. Review the existing errors without tuning on the final set. All admission labels are unknown, so report the absence of evidence on free versus paid events.
+| Milestone | Outcome or next action |
+| --- | --- |
+| Intake | All 162 originals preserved. [Batch 01](../batch01-sources.csv) contains 50 photos and 22 digital images. [Batch 02](../batch02.csv) adds 9 photos and 81 digital images. Source categories are inferred. |
+| Training | Kept 16 pilot test images and four Batch 02 exclusions outside the new run. Used 94 images for training and 25 for validation, plus a five-fold diagnostic within training. |
+| Evaluation | Scored five pipelines on the same 23 held-out images. Preserve the [results](../runs/batch02/test.json) and original annotations. |
+| Review | Verify the provisional annotations and source information independently. Record disagreements separately. Check the course grading tab and access to code and data. |
+| Submission | Finish the report and student-made slides and video. Confirm the delivery channel, check playback and submit one Gradescope report per group with all members and assigned pages. Save the receipt. |
 
 ### Final evaluation protocol
 
-Start from the [blank evaluation worksheet](Final-Evaluation-Template.csv). Save a working copy as `FinalEvaluation/labels.csv`. Use paths relative to the project root. Keep one row per primary image, with `test` in the split column and `event` for single events. Set review to `verified` only after checking the original. Use `team_photos` or `internet` for source and record the capture location or original URL. See the [field rules](FlyerSnap-Technical-Handover.md#3-fill-the-csv).
+The test split in `batch02.csv` replaced the proposed external folder. A separate manifest and group checks isolate these events within the shared image tree. All 20 single events have unique identities, with five photographed and 15 digital flyers. Three other notices test the single-event classifier. The [blank worksheet](Final-Evaluation-Template.csv) is available for an independent review. Keep reviewer copies private.
 
-1. The specification requires a team-designed evaluation. The pitch's 20–30 original photos are a preferred target, not a course minimum. Prioritise fresh campus photos of distinct single events. If time is tight, use a smaller independent set and state the uncertainty. Team-curated online flyers are permitted if they were not prepared as an ML dataset. Label and report them separately. Exclude prepared ML benchmarks and ML datasets from Kaggle or similar sources.
-2. Keep new test images in a separate directory such as `FinalEvaluation/images`. Do not run the development importer on them. Maintain a separate manifest with image hash, source and URL or capture location, group ID, collection date, reviewer and five labels. Check exact hashes plus event identity against all development data. Resolve ambiguities before viewing predictions. Never describe previously inspected pilot errors as new test evidence.
-3. Load the frozen `runs/pilot/tess.joblib` and `runs/pilot/rapid.joblib` separately. The ordinary prediction command loads only the validation winner. Use the implementation sequence in the handover for a paired external run. No additional training is needed for these comparisons. Include failures and missing outputs in the denominator.
-4. Report the calendar-ready count over all event images and over those that supply the three details. Also report exact match for each field and all five, title and venue token F1, and confusion counts if testing event detection with non-events. Distinguish ground-truth missing values from model omissions. Show validation results for C = 0.1, 1 and 10 from the [manifest](../runs/pilot/manifest.json).
-5. For the primary comparison, use one independent pair per event. Count events where only RapidOCR succeeds (b) and only Tesseract succeeds (c). Use a two-sided exact McNemar test, computed as `scipy.stats.binomtest(b, b+c, 0.5).pvalue` when b+c is positive. If both counts are zero, report no discordant pairs. Give the paired percentage-point difference, counts and p-value. Treat p < 0.05 as the planned threshold. Small samples cannot establish equivalence.
-6. Exploratory pilot check using the first image per group gives six joint failures, zero joint successes, b = 0 and c = 1 across seven groups. The exact p-value is 1.00. Neither approach demonstrated a significant advantage. The only repeated event failed under both methods on both photos. This check is distinct from the planned final comparison.
+1. Compare on the same images using frozen pilot settings and the three models selected or constructed during validation. See the [training manifest](../runs/batch02/manifest.json). No pilot test images enter this evaluation.
+2. Report exact match for each field, all five, mean title and venue token F1, and single-event classification counts. Separate missing fields from failures. Report calendar readiness over all events and those with all three details.
+3. Pair the pilot selection with the new selection. Also compare the two retrained single-engine pipelines. With b and c counting wins unique to each pipeline, use `scipy.stats.binomtest(b, b+c, 0.5).pvalue` for the two-sided exact McNemar test when b+c is positive. Report no discordant pairs otherwise. Use the planned 0.05 threshold. Neither comparison showed a significant advantage.
+4. Keep this assessment frozen. Future changes can be assessed on grouped training folds and validation. Repeating the same test after studying its errors would be regression checking.
 
 ## Submission checklist from the specification
 
@@ -54,7 +39,7 @@ Start from the [blank evaluation worksheet](Final-Evaluation-Template.csv). Save
 
 ## Five-field output contract
 
-Both models take the same image and optional local capture date. Both return all five keys, using the literal string `"none"` for missing or unresolved values. Keep review warnings separate from the prediction. An illustrative output looks like this.
+All pipelines take the same image and optional local capture date. They return all five keys, using the literal string `"none"` for missing or unresolved values. Keep review warnings separate from the prediction. An illustrative output looks like this.
 
 ```json
 {

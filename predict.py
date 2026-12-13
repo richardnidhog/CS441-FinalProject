@@ -20,13 +20,18 @@ def run(path, folder, capture=None):
     buf = BytesIO()
     im.save(buf, format="JPEG", quality=92, exif=b"")
     image = Image.open(buf).convert("RGB")
-    if backend=="rapid":
+    pair={}
+    if backend in ("rapid","fusion"):
         from rapidocr_onnxruntime import RapidOCR
-        boxes = prepare.ocr(image,RapidOCR(intra_op_num_threads=4,inter_op_num_threads=1))
-    else:
+        pair["rapid"] = prepare.ocr(image,RapidOCR(intra_op_num_threads=4,inter_op_num_threads=1))
+    if backend in ("tess","fusion"):
         with tess.engine() as api:
-            boxes = tess.ocr(image,api)
-    fields, probability = predict(joblib.load(model),boxes,capture or date)
+            pair["tess"] = tess.ocr(image,api)
+    if backend=="fusion":
+        from refine import refined_predict
+        fields, probability = refined_predict(joblib.load(model),pair,capture or date)
+    else:
+        fields, probability = predict(joblib.load(model),pair[backend],capture or date)
     return {"fields":fields,"event_probability":probability,"review_required":True,"capture":capture or date}
 
 

@@ -2,7 +2,7 @@
 
 This is the working record for the [implementation plan](FlyerSnap-Implementation-Plan.md) and proposal (local PDF). Start here before editing the project. Update the milestone and append a dated log entry when work starts, changes direction, fails or finishes. Keep original measurements in the log.
 
-**Submission priority, 12 December 2026.** The FA26 final specification (local PDF) sets a deadline of **Sunday 13 December at 11:59 p.m. with no late days**. Follow the [revised plan](FlyerSnap-Implementation-Plan.md) for sequencing, templates and submission checks. The assignment accepts a minimal interface. Focus on independent evaluation, the report and a student-made 5–6 minute video. AI generation of slides and video is prohibited.
+**Submission priority, 13 December 2026.** The FA26 final specification (local PDF) sets a deadline of **Sunday 13 December at 11:59 p.m. with no late days**. Follow the [revised plan](FlyerSnap-Implementation-Plan.md) for sequencing, templates and submission checks. The assignment accepts a minimal interface. Focus on label verification, the report and a student-made 5–6 minute video. AI generation of slides and video is prohibited.
 
 ## Milestones
 
@@ -13,15 +13,17 @@ This is the working record for the [implementation plan](FlyerSnap-Implementatio
 | M3 | Complete | Cache OCR and implement scoring with tests for missing values and wrong rooms. |
 | M4 | Complete | Fit a supervised extractor, compare settings on validation and freeze a model. |
 | M5 | Pilot complete | Measure the frozen model on held-out flyers and save reproducible evidence. |
-| M6 | Review pending | Confirm source records, independently label new test events and lock the paired evaluation. |
-| M7 | Pending | Evaluate both frozen pipelines on the same new events, quantify uncertainty and analyse errors. |
+| M6 | Split locked | Split locked before fitting. Independent source and label review remains open. |
+| M7 | Evaluated | Evaluate five frozen pipelines on the same new events, quantify uncertainty and analyse errors. |
 | M8 | In progress | Complete the report, student-made slides and video, verify access and submit. |
 
 ## Current state
 
-**Pilot only. Always review the extracted fields.** The selected RapidOCR pipeline recovered all eight held-out dates but no complete locations. It cannot safely populate a calendar without corrections. Venue extraction is the main technical weakness. Keep the two pilot models fixed for the upcoming assessment. The current interface is a local command-line program. A vision-language model, calendar export and a user interface remain future work.
+**Batch 02 evaluated on 13 December.** The combined pipeline is the selected model for review. On 20 new events it matched 16 dates, 18 starts, four venues and one complete date/start/venue combination. Two missing starts and venues were correctly left blank. Among the 18 complete flyers it recovered 13 date and time pairs and only two exact venues. Keep the command-line output editable and verify against the original. See [Batch 02 results](Batch02-Results.md) for the paired comparison and error analysis.
 
-FlyerSnap turns a photo of a single campus event flyer into a five-field record. A student should be able to check that record against the photo and export it. The current comparison varies OCR backend and logistic regression regularisation. The proposed vision-language comparison is deferred. The proposal aims for about 90% exact match for each of date, time and location and at least 80% all-five accuracy. It gives no numerical target for calendar readiness.
+**Batch 02 paths.** In `Data/batch02/`, `team_photos` contains nine HEICs and `internet` 81 PNGs. All originals were retained. [batch02.csv](../batch02.csv) is a separate, provisional manifest. It records the 51/12/23 train, validation and test split and four exclusions. Source categories were inferred from metadata and appearance. The loader combines the first two pilot partitions with these rows, excluding the 16 pilot test images and the four rejected images. Never append Batch 02 to `annotations.csv`. The 94 training rows include 63 single events, 16 recurring notices, seven multiple-session flyers and eight other notices. Validation has 16 single events among 25 images. The 23 test rows represent distinct groups.
+
+FlyerSnap turns a photo of a single campus event flyer into a five-field record. A student should be able to check that record against the photo and export it. The current comparison varies OCR backend, logistic regression regularisation, field parsing and venue selection. The proposed vision-language comparison is deferred. The proposal aims for about 90% exact match for each of date, time and location and at least 80% all-five accuracy. It gives no numerical target for calendar readiness.
 
 **Batch 01 paths.** The 50 camera photos are in team_photos and 22 digital flyers in internet. The [source register](../batch01-sources.csv) links the historical pilot filenames to the current paths. The 50 HEICs have iPhone 16e metadata. The PNGs have a consistent 1170-pixel width, no camera model and match the digital artwork and screenshots from inspection. Ownership and specific URLs require confirmation. Fill the last two register columns after review. Folder names track provenance only. The live CSV preserves the original labels, groups and 43/13/16 split.
 
@@ -32,12 +34,11 @@ Frozen runs use historical paths. Match older rows by SHA-256 through the source
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
 & $py -m unittest -v
-& $py predict.py Data/batch01/team_photos/IMG_2689.HEIC
-& $py predict.py Data/batch01/internet/IMG_2702.PNG --capture 2026-12-03
-Get-Content runs/pilot/test.json
+& $py predict.py Data/batch02/team_photos/IMG_2734.HEIC --run runs/batch02
+Get-Content runs/batch02/test.json
 ```
 
-The command uses the validation winner in `runs/pilot`. Change it with `--run runs/batch02` after training a new candidate. Output contains `fields`, the capture date, an uncalibrated `event_probability` and `review_required`. The probability concerns the flyer category only. Never interpret it as the probability that a room is correct. The sample HEIC is from validation, and the PNG is from training. They are smoke tests.
+Pass `--run runs/batch02` explicitly. Omitting the option selects the historical pilot. A fresh clone requires a new run directory with fitted models. Output contains `fields`, the capture date, an uncalibrated `event_probability` and `review_required`. The probability concerns the flyer category only. Never interpret it as the probability that a room is correct. The HEIC is an already scored test example. Use it only to replay the output.
 
 ## Pilot evidence
 
@@ -69,7 +70,7 @@ The pilot test contains four event photos and four event PNGs from seven events.
 
 Validation selected RapidOCR before test scoring. A five-fold training-only check produced **2/18** calendar-ready event images with that setting. The validation result was optimistic. Keep both models for comparison. Neither meets the proposal targets. Do not switch models based on test scores. Admission is always unknown in this batch, so the apparent perfect score says nothing about recognising a price. No model learned to predict admission.
 
-**Inspect the errors.** Compare [per-image RapidOCR results](../runs/pilot/rapid-test.json) with [Tesseract results](../runs/pilot/tess-test.json). On 2661 and 2676 the selected model chose a sponsor instead of the hybrid venue. On 2695 it joined words into one token. On 2707 it confused zero and the letter O. On 2690 it inferred a start from museum opening hours. On 2711 it treated a social handle as a venue. These illustrate different failure modes. Keep them as regression examples once development resumes, then use new data to measure generalisation.
+**Inspect the errors.** Compare [per-image RapidOCR results](../runs/pilot/rapid-test.json) with [Tesseract results](../runs/pilot/tess-test.json). On 2661 and 2676 the selected model chose a sponsor instead of the hybrid venue. On 2695 it joined words into one token. On 2707 it confused zero and the letter O. On 2690 it inferred a start from museum opening hours. On 2711 it treated a social handle as a venue. These illustrate different failure modes. Keep them as regression examples once development resumes, and use the locked comparison below for the subsequent assessment.
 
 ## Rebuild on a clean machine
 
@@ -91,7 +92,24 @@ Get-FileHash work/eng.traineddata
 
 The expected English model SHA-256 is `7D4322BD2A7749724879683FC3912CB542F19906C83BCC1A52132556427170B2`. The binding includes Tesseract 5.5.4 on this machine. The script checks the model hash. A mismatch means the downloaded file differs from the pilot. Use the known file from this workspace or document a new backend version. RapidOCR uses the packaged ONNX models. The images remain local.
 
-### Reproduce a run
+### Reproduce Batch 02
+
+Restore the originals at the paths in both CSV files before running the setup commands above. Work from the source revision matching the [Batch 02 manifest](../runs/batch02/manifest.json). Use a fresh directory for each replay. The committed reports contain no model binaries.
+
+```powershell
+& $py batch02.py fit runs/replay02
+& $py batch02.py cv runs/replay02
+& $py batch02.py test runs/replay02
+& $py predict.py Data/batch02/team_photos/IMG_2734.HEIC --run runs/replay02
+Get-Content runs/replay02/test.json
+```
+
+1. The loader verifies file hashes, exact Batch 02 inventory membership, exclusion types, disjoint groups and one test row per group. Both OCR caches are keyed by image hash. Reading the caches for fingerprinting does not fit the classifiers.
+2. Fit the two single-engine models using the pilot procedure below with the combined training split. Select C on validation. The combined model retains RapidOCR event detection, uses Tesseract as fallback and ranks one to three adjacent OCR lines from either engine with a balanced logistic regression at C = 1. Its vocabulary for splitting joined words comes from training data. It keeps a plausible first-pass venue and checks explicit venue markers before accepting a ranked alternative at score 0.70 or above. Parsing handles additional date, time and admission formats.
+3. Freeze the validation winner before testing. The five-fold diagnostic groups by event and stratifies single-event status with seed 441. It refits the classifiers and vocabulary within each training fold. The validation-selected settings remain fixed.
+4. The test command verifies input and model hashes and refuses a previously scored run. If local pilot binaries are absent, it rebuilds those classifiers from the archived train labels and settings after checking OCR fingerprints. Compare the resulting counts with [test.json](../runs/batch02/test.json). Its source summaries use mean F1 and raw match counts. Keep validation prediction files local as OCR may capture contact details. The [full results](Batch02-Results.md) explain missing values and paired tests.
+
+### Reproduce the pilot
 
 Use a new folder for every fit. Run commands sequentially and inspect failures before proceeding. Retain the dated development log when reproducing a run.
 
@@ -115,10 +133,11 @@ The test command here reproduces pilot measurements. For a new model, wait until
 | [extractor.py](../extractor.py) | Parse structured fields, align labels to lines, build features, train classifiers, select and join text lines. The entry point is `predict(model, raw_boxes, capture)`. |
 | [experiment.py](../experiment.py) and [crosscheck.py](../crosscheck.py) | Select settings on validation, persist both fitted models, check grouped training folds, compare frozen models and export JSON evidence. |
 | [predict.py](../predict.py) | Load the chosen model, reproduce preview preprocessing and OCR, and return a reviewable prediction. |
+| [batch02.py](../batch02.py), [refine.py](../refine.py), [test_batch02.py](../test_batch02.py) | Combine partitions, rank OCR candidates, check grouped folds, compare models on paired examples and test the safeguards. |
 | [extend.py](../extend.py) | Validate and optionally append a new batch with backup. |
 | [progress.py](../progress.py), [test_pipeline.py](../test_pipeline.py), [test_extend.py](../test_extend.py) | Maintain this record and test scoring, parsing, duplicate handling and import safeguards. |
 
-### What the model learns
+### Pilot learning and shared scoring rules
 
 1. Discard OCR lines below confidence 0.35 or without tokens. Resolve month names, dates, date ranges, explicit times, time ranges, noon and some relative wording. Ignore lines identified as deadlines or doors-open notices. The first parseable date and time win independently. Multiple sessions, missing AM/PM and hours of business need review.
 2. Fit a balanced binary logistic regression on all 43 training images to estimate whether the flyer describes a single event. Features include date/time presence, line count, venue terms and course or event language. At 0.5 or above classify as an event. The classifier is advisory. Always return proposed fields so missed events can be corrected.
@@ -131,18 +150,18 @@ The test command here reproduces pilot measurements. For a new model, wait until
 
 ### 1. Protect the final test
 
-The inspected pilot test is development evidence. Aim for **20–30 new physical campus flyers** under varied conditions if feasible. The course permits independently curated online sources outside ML datasets and sets no minimum count in the supplied specification. Reserve these separately outside `Data` before looking at model outputs. Keep the event identities out of training, prompt examples, synthetic designs and validation. Record capture dates and independent labels. One primary photo per event avoids over-weighting repeated designs.
+Both test partitions have now been scored. Preserve their identities and keep them out of development. The existing dataset is closed. The optional steps below describe the legacy importer only. It appends development rows to the first manifest and trains a single-engine baseline. To continue with the combined model, version the input manifests and update the loader and fingerprint checks together in a separate experiment.
 
 ### 2. Ingest a development batch
 
-Copy additional originals into a **new subfolder** such as `Data/batch02/team_photos` or `Data/batch02/internet`. Preserve old filenames. Avoid replacing bytes in place. Use a new name for each annotation batch.
+Copy additional originals into a **new subfolder** such as `Data/future01/team_photos` or `Data/future01/internet`. Preserve old filenames. Avoid replacing bytes in place. Use a new name for each annotation batch.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
 & $py prepare.py --ocr
 & $py tess.py
 & $py dataset.py
-Copy-Item work/pending.csv work/batch02.csv
+Copy-Item work/pending.csv work/future01.csv
 ```
 
 The inventory contains every supported image and flags identical bytes in `duplicate_of`. OCR skips existing cache files. The pending CSV contains one entry per new hash and no old labels. Copy it before editing because `dataset.py` regenerates it. Review `work/sheet1.jpg` onward, then zoom in on the original to resolve uncertainties. Hash checks cannot detect two different photographs of the same event. Compare title, event date, speaker, room and artwork to existing rows before assigning a group.
@@ -170,34 +189,32 @@ Preserve the header. Use UTF-8 CSV with quotes around fields containing commas. 
 ### 4. Validate, commit the batch and retrain
 
 ```powershell
-& $py extend.py work/batch02.csv
+& $py extend.py work/future01.csv
 # Continue only after successful validation.
-& $py extend.py work/batch02.csv --apply
+& $py extend.py work/future01.csv --apply
 & $py dataset.py
 & $py -m unittest -v
-& $py experiment.py fit runs/batch02
-& $py crosscheck.py runs/batch02
-& $py predict.py Data/batch01/internet/IMG_2702.PNG --run runs/batch02
+& $py experiment.py fit runs/future01
+& $py crosscheck.py runs/future01
+& $py predict.py Data/batch01/internet/IMG_2702.PNG --run runs/future01
 ```
 
 The dry run verifies paths, hashes, review status, label syntax and group isolation. Applying writes a backup under `work/labels-<hash>.csv`, then replaces the working CSV. It never trains implicitly. If only part of a batch is labelled, import just those rows. The rest remain pending. Compare old and new candidates on a common validation subset and record any changed denominator. Never use the pilot test as the selection criterion.
 
 ## Submission milestones in implementation order
 
-Use the [blank final evaluation CSV](Final-Evaluation-Template.csv) for independent labels. Keep completed copies under `FinalEvaluation`, which is excluded from Git and outside the development importer. This folder is separate from the `Data` tree.
-
-1. **M6 · Sources and labels.** Confirm existing sources and preserve the pilot record. Independently collect fresh single-event inputs under `FinalEvaluation/images` outside `Data`. Use a separate CSV matching the annotation schema above with added source, URL or capture location and reviewer columns. Assign unique event groups, `test` and `verified` only after checking each label. Do not append final records to the development CSV. Check hash and event overlap across batches manually and programmatically.
-2. **M7 · Paired evaluation.** The current experiment command evaluates the pilot test rows only. A separate external evaluation runner is still needed. Adapt the inference loop in `predict.py` to iterate both backend names from the frozen manifest, verify model hashes, and initialise each OCR engine once. Apply the same image preparation and capture date to both models. Call `extractor.predict` and `dataset.score`, preserve the unedited output, scope probability, errors and elapsed time for each pair. Record each failed extraction as a failed event. Test the runner on development fixtures first. Stop changing the models before scoring new examples.
-3. **M7 · Statistics.** Use the [evaluation protocol](FlyerSnap-Implementation-Plan.md#final-evaluation-protocol). Count one primary photo per event. Compare matched calendar readiness with the exact two-sided McNemar test. Report raw counts, percentages and error types. Keep the 0/7 versus 1/7 pilot comparison (p = 1.00) separate from fresh results.
+1. **M6 · Review.** Use the [blank worksheet](Final-Evaluation-Template.csv) for independent review. Preserve the original labels and record any disagreements, capture locations or URLs in a separate private copy under `FinalEvaluation`.
+2. **M7 · Evaluation complete.** Use the [paired evaluation](Batch02-Results.md) and [protocol](FlyerSnap-Implementation-Plan.md#final-evaluation-protocol). The original 0/7 versus 1/7 pilot check remains separate.
+3. **M7 · Interpretation.** Present the complete-flyer and all-event denominators separately. Report the false positives, missed venues and explicit admission failures alongside the date and time matches.
 4. **M8 · Submission.** Use the official report template, verify code and data access, document contributions and acknowledgements, and consult the separate grading tab. Team members create the slides and video without AI. Verify the 5–6 minute duration. Submit once per group to Gradescope with all members and page assignments. Save the receipt.
 
 ## Future development after submission
 
-The following engineering work is optional for the current course deadline. Use fresh evaluation data for any later model changes.
+The following engineering work is optional for the current course deadline. Measure changes on development folds and preserve the reported test scores.
 
 | Step | Implementation | Evidence required to close |
 | --- | --- | --- |
-| F1 · Expand coverage | Prioritise new single-event photos with a venue and room. Include hybrid events, dense layouts, distant photos, room suffixes, explicit free admission, paid entry and free-food distractors. Work toward the planned 100 development flyers. | Group-disjoint manifest, training and validation examples of each admission category, reserved independent test. |
+| F1 · Review labels | Verify existing field labels independently, especially room suffixes, conflicting dates, multi-session notices and explicit admission. | Versioned corrections with reasons, unchanged group assignments and a separate record of equivalent venue spellings. |
 | F2 · Improve venue extraction | Add a train-only annotation file keyed by image hash, OCR backend and line index. Mark venue, room, address, sponsor and unrelated lines. Preserve coordinates and the raw text. Train a line classifier on these labels. Build adjacent venue-room candidates by distance and reading order. Penalise sponsor logos, handles and unrelated addresses. Compare the same training folds before and after each change. | On unchanged validation images report exact location, missing-room errors, invented venues and calendar-ready counts. Require improved readiness without reducing date or time accuracy before adopting a change. |
 | F3 · Compare vision and language | Implement a new predictor accepting image, optional OCR lines and capture date. Request only the five keys and `none` for unknowns. Start with a local model such as Qwen2-VL, compare image-only and image-plus-OCR variants, then consider adapter tuning on training groups only. Record checkpoint, prompt, seed, resource use and latency. If graphics memory is insufficient, defer tuning and document zero-shot results. | Score invalid JSON as failures. Use the same validation records and evaluator. Save original predictions and choose a model before final testing. |
 | F4 · Optional augmentation | Generate varied templates with known field spans, skew, blur, low contrast and distracting dates. Keep derived samples in training only. | Compare against the same real validation images with and without augmentation. |
@@ -300,3 +317,41 @@ The [project repository](https://github.com/richardnidhog/CS441-FinalProject) tr
 - 2026-12-12T22:38:33-06:00 · M8 In progress. Reviewed all 39 tracked files and both published commits. Moving workspace-only instructions and exclusion settings to local Git configuration. Retaining the pilot label provenance and course requirements.
 
 - 2026-12-12T22:39:24-06:00 · M8 In progress. Repository housekeeping complete. 37 tracked files, no pending untracked files, 13 tests passed from the staged export and local documentation links verified.
+
+- 2026-12-13T14:19:04-06:00 · M6 In progress. Batch 02 intake. Checking 90 originals for damage, source, repeats and event eligibility before locking evaluation groups.
+
+- 2026-12-13T14:19:19-06:00 · M6 In progress. All 90 files moved with original names and hashes. 9 camera photos and 81 digital images. Starting inventory and local OCR.
+
+- 2026-12-13T14:19:35-06:00 · M1 inventory complete. 162 images decoded, 162 unique hashes. See work/inventory.csv.
+
+- 2026-12-13T14:21:01-06:00 · M6 In progress. All 162 hashes distinct. Visual review identified 2735/2723, 2737/2689 and 2814/2691 as repeats. Preserve the originals and exclude the later copies.
+
+- 2026-12-13T14:21:12-06:00 · M3 Tesseract OCR cache ready in work/tess-v1.
+
+- 2026-12-13T14:23:06-06:00 · M6 Split locked. Batch 02, 3 repeat flyers and 1 conflicting date excluded. Reserved all 5 new single-event photos and 15 digital events for paired assessment, plus 3 non-events. 51 new training and 12 validation images. Visual labels provisional. Hold Batch 01 test images outside all fitting and scoring.
+
+- 2026-12-13T14:24:22-06:00 · M7 In progress. Comparing frozen pilot models with retrained versions and a validation-only candidate ranking venue spans from both OCR engines. Optimise calendar readiness on validation before test inference.
+
+- 2026-12-13T14:24:28-06:00 · M3 OCR cache ready for 162 images in work/rapid-v1.
+
+- 2026-12-13T14:25:33-06:00 · M7 fitting work/trial02 on 94 rows with 25 validation rows.
+
+- 2026-12-13T14:25:39-06:00 · M7 work/trial02 validation selected rapid. 5/16 ready, 2/16 all five, date 11/16, start 13/16, location 5/16, title F1 0.407, location F1 0.426. Scope TP 15, TN 7, FP 2, FN 1.
+
+- 2026-12-13T14:25:59-06:00 · M7 In progress. Validation trial on 16 events. RapidOCR 5 ready, Tesseract 1, combined ranker 4. Improve venue selection using first-pass evidence and training-only spacing vocabulary before evaluating.
+
+- 2026-12-13T14:26:31-06:00 · M7 fitting work/trial03 on 94 rows with 25 validation rows.
+
+- 2026-12-13T14:26:36-06:00 · M7 work/trial03 validation selected fusion. 10/16 ready, 2/16 all five, date 15/16, start 16/16, location 12/16, title F1 0.407, location F1 0.830. Scope TP 15, TN 7, FP 2, FN 1.
+
+- 2026-12-13T14:27:32-06:00 · M7 fitting runs/batch02 on 94 rows with 25 validation rows.
+
+- 2026-12-13T14:27:36-06:00 · M7 runs/batch02 validation selected fusion. 10/16 ready, 2/16 all five, date 15/16, start 16/16, location 12/16, title F1 0.407, location F1 0.830. Scope TP 15, TN 7, FP 2, FN 1.
+
+- 2026-12-13T14:27:49-06:00 · M7 training-only grouped folds. Calendar-ready counts among 63 events: {'tess': 4, 'rapid': 11, 'fusion': 14}.
+
+- 2026-12-13T14:28:04-06:00 · M7 paired assessment runs/batch02. pilot_rapid vs new_fusion. {'first': 'pilot_rapid', 'second': 'new_fusion', 'n': 20, 'both': 0, 'only_first': 0, 'only_second': 1, 'neither': 19, 'delta_pp': 5.0, 'p': 1.0}
+
+- 2026-12-13T14:28:34-06:00 · M7 Evaluated. Frozen combined pipeline got 16/20 dates, 18/20 starts, 4/20 locations and 1/20 calendar-ready. Of 18 events with complete critical labels, 13 have both scheduling fields correct and only 2 have a correct venue. Inspect failure types without tuning on these events.
+
+- 2026-12-13T14:32:54-06:00 · M7 Evaluated. All 18 regression tests passed. Rebuilt both pilot models from archived settings and matched test predictions and classifications for all 23 images. Updated the run instructions, results and review priorities. Kept validation predictions local because OCR can capture contact details.

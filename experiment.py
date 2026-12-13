@@ -25,11 +25,11 @@ def fingerprints(rows):
             "ocr":{b:hashlib.sha256("".join(key(Path("work")/(b+"-v1")/(r["sha256"]+".json")) for r in rows).encode()).hexdigest() for b in ["rapid","tess"]}}
 
 
-def evaluate(model, examples):
+def evaluate(model, examples, predictor=predict):
     results, metrics = [], []
     cm = Counter(dict(tp=0,tn=0,fp=0,fn=0))
     for row, boxes in examples:
-        prediction, prob = predict(model,boxes,row["capture"])
+        prediction, prob = predictor(model,boxes,row["capture"])
         event = row["kind"]=="event"
         positive = prob>=.5
         cm[("t" if positive==event else "f")+("p" if positive else "n")]+=1

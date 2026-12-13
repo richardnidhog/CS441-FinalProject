@@ -52,6 +52,8 @@ def pending():
     rows = read_csv("annotations.csv")
     inventory = read_csv("work/inventory.csv")
     known = {r["sha256"] for r in rows}
+    if Path("batch02.csv").exists():
+        known.update(r["sha256"] for r in read_csv("batch02.csv"))
     with open("work/pending.csv", "w", encoding="utf8", newline="") as f:
         out = csv.DictWriter(f, fieldnames=list(rows[0]), extrasaction="ignore")
         out.writeheader()
@@ -85,5 +87,9 @@ def score(r, pred):
 if __name__ == "__main__":
     pending()
     rows = dataset()
-    print(Counter((r["split"],r["kind"]) for r in rows))
+    print("Initial manifest:",Counter((r["split"],r["kind"]) for r in rows))
+    if Path("batch02.csv").exists():
+        second = read_csv("batch02.csv")
+        check(rows+[r for r in second if r["split"]!="exclude"])
+        print("Batch 02:",Counter((r["split"],r["kind"]) for r in second))
     print("Unlabelled unique images:", len(read_csv("work/pending.csv")))
