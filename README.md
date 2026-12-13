@@ -4,7 +4,13 @@ FlyerSnap reads a campus event flyer and proposes five calendar fields — title
 
 **Review every prediction.** Venue extraction is the main limitation. The command-line program returns a candidate record for review. Calendar export is future work.
 
-## Latest evaluation
+## Venue optimisation
+
+The [reviewed event records](event_reviews.json) supplement the frozen CSVs. [reviewed.py](reviewed.py) keeps external dates separate from image targets. The original Batch 02 commands replay the historical experiment. Use [stage2.py](stage2.py) for the current development model.
+
+The [venue comparison](runs/venue01/manifest.json) uses the same reviewed labels for the baseline and each variant. Exact venue matches rose from 22 to 33 across 63 training events in five grouped folds and from 12 to 14 across 16 validation events. Calendar-ready counts went from 14 to 22 and from 10 to 11 respectively. These are development measurements. The original test partitions remain closed.
+
+## Batch 02 held-out evaluation
 
 On 20 held-out events, the combined model matched 16 dates, 18 start times and 4 venues. Two correct missing values contribute to both start and venue counts. Of the 18 flyers giving all three details, 13 had the date and time right together and one also had the venue right. The selected pilot model had zero ready records on the same events. The paired difference was inconclusive.
 
@@ -53,6 +59,15 @@ New-Item -ItemType Directory -Path work -Force | Out-Null
 Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -OutFile work/eng.traineddata
 & $py prepare.py --ocr
 & $py tess.py
+& $py stage2.py runs/localVenue
+& $py predict.py Data/batch01/internet/IMG_2704.PNG --capture 2026-12-03 --run runs/localVenue
+```
+
+The [training line labels](venue_spans.csv) reference original RapidOCR line indices and text hashes. An OCR mismatch stops the run to prevent training on shifted lines. The local model is saved as `fusion.joblib`. Select the run explicitly with `--run`. Without that flag the CLI still uses the pilot.
+
+For a separate replay of the earlier Batch 02 comparison, use the same caches and run
+
+```powershell
 & $py batch02.py fit runs/replay02
 & $py batch02.py cv runs/replay02
 & $py batch02.py test runs/replay02
@@ -63,8 +78,10 @@ The historical paths in `runs/pilot` predate the Batch 01 reorganisation. Use th
 
 ## Check annotations
 
-With the originals and inventory in place, run `& $py audit_labels.py work/review01` using a new directory name. It verifies the files and prepares a development-only worksheet. Give the reviewer the source images and `blind.csv` alone. Keep `priorities.csv` separate.
+With the originals and inventory in place, run `& $py audit_labels.py work/review01` using a new directory name. It verifies the files and prepares a development-only worksheet. Give the reviewer the source images and `blind.csv` alone. Keep `priorities.csv` separate. Use `--original` for both commands only when replaying the earlier unreviewed CSVs.
 
 Retain every row and the first three columns. Enter `kind` (event, recurring, multiple or other), title, ISO date, local 24-hour start time, location, admission (yes or no) and reviewer ID. Use `none` for unknown fields. Leave all review cells blank on unfinished rows. Keep CSV columns as text.
 
 Run `& $py audit_labels.py work/review01 --compare` to list field differences for review. The tool leaves the original labels and experiment results unchanged. Keep all review files local.
+
+Treat a time-limited giveaway at a named place as one event. An ongoing pickup service belongs under `other`. A bounded event with several appointments stays one event. Reserve `multiple` for a flyer advertising distinct activities. Capture details from the intended post only. Preserve unknown printed dates and times as `none` when the only evidence comes from a separate source.

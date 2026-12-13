@@ -29,7 +29,12 @@ def run(path, folder, capture=None):
             pair["tess"] = tess.ocr(image,api)
     if backend=="fusion":
         from refine import refined_predict
-        fields, probability = refined_predict(joblib.load(model),pair,capture or date)
+        fitted = joblib.load(model)
+        if "roles" in fitted:
+            from venue import venue_predict
+            fields, probability = venue_predict(fitted,pair,capture or date)
+        else:
+            fields, probability = refined_predict(fitted,pair,capture or date)
     else:
         fields, probability = predict(joblib.load(model),pair[backend],capture or date)
     return {"fields":fields,"event_probability":probability,"review_required":True,"capture":capture or date}

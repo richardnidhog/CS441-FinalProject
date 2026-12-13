@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from dataset import CRITICAL, FIELDS, NONE, check, read_csv
+from reviewed import apply_reviews
 
 IDENTITY = ("file", "sha256", "capture")
 LABELS = ("kind", *FIELDS)
@@ -96,12 +97,15 @@ def save(path, columns, records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="New review folder under work/")
+    parser.add_argument("--original", action="store_true", help="Replay a pre-adjudication audit")
     parser.add_argument("--compare", action="store_true", help="Compare a completed or partial worksheet")
     args = parser.parse_args()
     folder = args.directory.resolve()
     if Path("work").resolve() not in folder.parents:
         parser.error("Keep review files under work/")
     rows = read_csv("annotations.csv") + read_csv("batch02.csv")
+    if not args.original:
+        rows = apply_reviews(rows)
     dev = validate(rows, read_csv("work/inventory.csv"))
     sheet = folder / "blind.csv"
     if args.compare:
