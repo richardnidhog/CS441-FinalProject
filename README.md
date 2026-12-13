@@ -39,6 +39,8 @@ These provisional, AI-assisted labels still need independent review. The pilot g
 
 The repository includes the [working annotations](annotations.csv), [source register](batch01-sources.csv), frozen pilot source and prediction reports. Original images, trained joblib files, local OCR caches, course PDFs and independent evaluation data stay outside Git.
 
+Git exclusions are local to each checkout. Before adding data to a new clone, add `Data/`, `FinalEvaluation/`, `work/`, `.venv/`, `__pycache__/`, `*.joblib`, `Doc/*.pdf` and `.env*` to `.git/info/exclude`, one entry per line. Review staged files before pushing.
+
 To train, obtain the original images from the project team and restore them at the paths in `annotations.csv`. Follow [the clean setup instructions](Doc/FlyerSnap-Technical-Handover.md#rebuild-on-a-clean-machine) for the English OCR data, image inventory and both OCR caches. Then choose a new run directory.
 
 ```powershell

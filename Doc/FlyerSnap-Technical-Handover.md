@@ -208,10 +208,10 @@ The following engineering work is optional for the current course deadline. Use 
 
 The [project repository](https://github.com/richardnidhog/CS441-FinalProject) tracks code, annotations, experiment evidence and this log. Use the [README](../README.md) for a fresh clone. The local commands that assume trained pilot files require the original workspace. Review the diff, run the tests, commit the relevant files and push each completed development update. Check the remote branch after pushing.
 
-- **Keep this document current.** Preparation, OCR completion, fitting, cross-checks, testing and applied imports append entries as they run. Use the helper below for decisions, manual work, failures and status changes. Edit the instructions and results above whenever behaviour changes. [AGENTS.md](../AGENTS.md) carries this instruction into future development sessions. There is no background watcher for arbitrary edits. Work on one run at a time to avoid simultaneous document writes.
+- **Keep this document current.** Preparation, OCR completion, fitting, cross-checks, testing and applied imports append entries as they run. Use the helper below for decisions, manual work, failures and status changes. Edit the instructions and results above whenever behaviour changes. There is no background watcher for arbitrary edits. Work on one run at a time to avoid simultaneous document writes.
 - **Cache invalidation.** Inputs are keyed by original bytes. Changing resize, OCR weights, language or threshold settings requires a new cache version. Update the writers and readers in `prepare.py`, `tess.py`, `dataset.py` and `experiment.py` together. Keep old evidence until the new version is validated.
 - **Recovery.** If a stage stops, record the failure, correct the inputs, then rerun preparation. A missing file or digest mismatch means the inventory is stale or the source changed. Restore the original bytes or explicitly version the replacement. A training run already on disk requires a fresh name. Do not disable the fingerprint checks.
-- **Privacy and portability.** Keep images, EXIF, cached OCR, previews and model binaries local. Some flyers include contact details. Transfer `Data`, `work/eng.traineddata` and the trusted model files separately if using version control. These are ignored by Git. Keep the CSV, code, requirements, model manifests and scoring evidence with the project.
+- **Privacy and portability.** Keep images, EXIF, cached OCR, previews and model binaries local. Some flyers include contact details. Transfer `Data`, `work/eng.traineddata` and the trusted model files separately. Exclusions in `.git/info/exclude` apply only to the current checkout. Configure them on each new clone before adding local data. Keep the CSV, code, requirements, model manifests and scoring evidence with the project.
 
 ```powershell
 & $py progress.py M6 "In progress" "Started venue annotation review for batch 02."
@@ -296,3 +296,7 @@ The [project repository](https://github.com/richardnidhog/CS441-FinalProject) tr
 - 2026-12-12T22:33:54-06:00 · M8 In progress. Connected origin to richardnidhog/CS441-FinalProject. Prepared README, reproducible pilot evidence and reviewed publication exclusions. Course submission and grader access are separate steps.
 
 - 2026-12-12T22:34:48-06:00 · M8 In progress. GitHub publication verified on main at dd14dd1. All 13 tests passed from an export of the committed files with no local images or OCR caches. Internal document links and pilot snapshot hashes verified. Course submission remains pending.
+
+- 2026-12-12T22:38:33-06:00 · M8 In progress. Reviewed all 39 tracked files and both published commits. Moving workspace-only instructions and exclusion settings to local Git configuration. Retaining the pilot label provenance and course requirements.
+
+- 2026-12-12T22:39:24-06:00 · M8 In progress. Repository housekeeping complete. 37 tracked files, no pending untracked files, 13 tests passed from the staged export and local documentation links verified.
