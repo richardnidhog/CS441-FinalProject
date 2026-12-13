@@ -4,9 +4,15 @@ FlyerSnap reads a campus event flyer and proposes five calendar fields — title
 
 **Review every prediction.** Venue extraction is the main limitation. The command-line program returns a candidate record for review. Calendar export is future work.
 
+## Current development model
+
+[Stage 3](stage3.py) adds a single-event classifier and admission checks to the venue model. It recognises bounded giveaways and appointment-based events, and flags recurring services and separate schedules. The [comparison](runs/scope01/manifest.json) records 24/25 correct classifications on validation, up from 21/25. It found all 16 single events. A donation drive was the one false positive. Across five grouped training folds the count increased from 69/94 to 91/94. These are development results. Neither historical test set entered Stage 3.
+
+Use `predicted_event` for the decision. The classifier score in `event_probability` is uncalibrated. Explicit schedule cues can override the score. The CLI returns `status`, `reason` and `threshold` for review. A status of `needs_selection`, `out_of_scope` or `uncertain` requires intervention before treating a flyer as one event. The proposed fields remain visible for correction. Even a `single_event` result needs confirmation.
+
 ## Venue optimisation
 
-The [reviewed event records](event_reviews.json) supplement the frozen CSVs. [reviewed.py](reviewed.py) keeps external dates separate from image targets. The original Batch 02 commands replay the historical experiment. Use [stage2.py](stage2.py) for the current development model.
+The [reviewed event records](event_reviews.json) supplement the frozen CSVs. [reviewed.py](reviewed.py) keeps external dates separate from image targets. [Stage 2](stage2.py) remains the venue baseline.
 
 The [venue comparison](runs/venue01/manifest.json) uses the same reviewed labels for the baseline and each variant. Exact venue matches rose from 22 to 33 across 63 training events in five grouped folds and from 12 to 14 across 16 validation events. Calendar-ready counts went from 14 to 22 and from 10 to 11 respectively. These are development measurements. The original test partitions remain closed.
 
@@ -59,9 +65,11 @@ New-Item -ItemType Directory -Path work -Force | Out-Null
 Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -OutFile work/eng.traineddata
 & $py prepare.py --ocr
 & $py tess.py
-& $py stage2.py runs/localVenue
-& $py predict.py Data/batch01/internet/IMG_2704.PNG --capture 2026-12-03 --run runs/localVenue
+& $py stage3.py runs/localScope
+& $py predict.py Data/batch02/internet/IMG_2789.PNG --capture 2026-12-13 --run runs/localScope
 ```
+
+Stage 3 verifies the Stage 2 inputs and refits the baseline from the OCR caches. To run the venue experiment separately, use `& $py stage2.py runs/localVenue`.
 
 The [training line labels](venue_spans.csv) reference original RapidOCR line indices and text hashes. An OCR mismatch stops the run to prevent training on shifted lines. The local model is saved as `fusion.joblib`. Select the run explicitly with `--run`. Without that flag the CLI still uses the pilot.
 

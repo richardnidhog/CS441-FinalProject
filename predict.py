@@ -21,6 +21,7 @@ def run(path, folder, capture=None):
     im.save(buf, format="JPEG", quality=92, exif=b"")
     image = Image.open(buf).convert("RGB")
     pair={}
+    scope = {}
     if backend in ("rapid","fusion"):
         from rapidocr_onnxruntime import RapidOCR
         pair["rapid"] = prepare.ocr(image,RapidOCR(intra_op_num_threads=4,inter_op_num_threads=1))
@@ -30,14 +31,18 @@ def run(path, folder, capture=None):
     if backend=="fusion":
         from refine import refined_predict
         fitted = joblib.load(model)
-        if "roles" in fitted:
+        if "event_classifier" in fitted:
+            from event_scope import classify
+            fields, probability, scope = classify(fitted,pair,capture or date)
+        elif "roles" in fitted:
             from venue import venue_predict
             fields, probability = venue_predict(fitted,pair,capture or date)
         else:
             fields, probability = refined_predict(fitted,pair,capture or date)
     else:
         fields, probability = predict(joblib.load(model),pair[backend],capture or date)
-    return {"fields":fields,"event_probability":probability,"review_required":True,"capture":capture or date}
+    return {"fields":fields,"event_probability":probability,"review_required":True,
+            "capture":capture or date, **scope}
 
 
 if __name__=="__main__":
