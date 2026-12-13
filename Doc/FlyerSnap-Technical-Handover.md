@@ -294,3 +294,5 @@ The [project repository](https://github.com/richardnidhog/CS441-FinalProject) tr
 - 2026-12-12T22:32:39-06:00 · M8 In progress. Preparing the GitHub code handoff, excluding local images, environment files and private course materials.
 
 - 2026-12-12T22:33:54-06:00 · M8 In progress. Connected origin to richardnidhog/CS441-FinalProject. Prepared README, reproducible pilot evidence and reviewed publication exclusions. Course submission and grader access are separate steps.
+
+- 2026-12-12T22:34:48-06:00 · M8 In progress. GitHub publication verified on main at dd14dd1. All 13 tests passed from an export of the committed files with no local images or OCR caches. Internal document links and pilot snapshot hashes verified. Course submission remains pending.
