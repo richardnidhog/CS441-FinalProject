@@ -8,12 +8,11 @@ FlyerSnap reads a campus event flyer and proposes five calendar fields — title
 
 On 20 held-out events, the combined model matched 16 dates, 18 start times and 4 venues. Two correct missing values contribute to both start and venue counts. Of the 18 flyers giving all three details, 13 had the date and time right together and one also had the venue right. The selected pilot model had zero ready records on the same events. The paired difference was inconclusive.
 
-See [Batch 02 results](Doc/Batch02-Results.md) for exclusions, comparisons and recommended changes. [Batch 02 labels](batch02.csv) are provisional.
+See the [paired test results](runs/batch02/test.json) and [provisional Batch 02 labels and exclusions](batch02.csv).
 
 ## Start here
 
-- [Implementation plan](Doc/FlyerSnap-Implementation-Plan.md) covers the research question, evaluation protocol and priorities.
-- [Technical handover and progress log](Doc/FlyerSnap-Technical-Handover.md) covers setup, model training, dataset expansion and experiment history.
+- [Batch 02 settings](runs/batch02/manifest.json) and [grouped training folds](runs/batch02/cv.json) record model selection and training diagnostics.
 - [Pilot results](runs/pilot/test.json) and [validation trials](runs/pilot/manifest.json) provide the underlying counts and settings.
 
 ## Run the tests
@@ -45,11 +44,15 @@ These provisional, AI-assisted labels still need independent review. The pilot g
 
 The repository includes the [working annotations](annotations.csv), [source register](batch01-sources.csv), frozen pilot source and prediction reports. Original images, trained joblib files, local OCR caches, course PDFs and private review notes stay outside Git.
 
-Git exclusions are local to each checkout. Before adding data to a new clone, add `Data/`, `FinalEvaluation/`, `work/`, `.venv/`, `__pycache__/`, `*.joblib`, `Doc/*.pdf`, `/runs/*/*-val.json` and `.env*` to `.git/info/exclude`, one entry per line. Review staged files before pushing.
+Git exclusions are local to each checkout. Before adding data to a new clone, add `Data/`, `FinalEvaluation/`, `work/`, `.venv/`, `__pycache__/`, `*.joblib`, `/Doc/`, `/runs/*/*-val.json` and `.env*` to `.git/info/exclude`, one entry per line. Review staged files before pushing.
 
-To train, obtain the original images from the project team and restore them at the paths in `annotations.csv` and `batch02.csv`. Follow [the clean setup instructions](Doc/FlyerSnap-Technical-Handover.md#rebuild-on-a-clean-machine) for the English OCR data, image inventory and both OCR caches. Then choose a new run directory.
+To train, restore the original images at the paths in `annotations.csv` and `batch02.csv`. Run the following after setting up Python. Use a fresh run directory for each replay. Progress goes to `work/progress.log` in a clean checkout.
 
 ```powershell
+New-Item -ItemType Directory -Path work -Force | Out-Null
+Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -OutFile work/eng.traineddata
+& $py prepare.py --ocr
+& $py tess.py
 & $py batch02.py fit runs/replay02
 & $py batch02.py cv runs/replay02
 & $py batch02.py test runs/replay02
@@ -57,3 +60,11 @@ To train, obtain the original images from the project team and restore them at t
 ```
 
 The historical paths in `runs/pilot` predate the Batch 01 reorganisation. Use the source register to map them to the working paths. Keep that snapshot unchanged when adding new experiments.
+
+## Check annotations
+
+With the originals and inventory in place, run `& $py audit_labels.py work/review01` using a new directory name. It verifies the files and prepares a development-only worksheet. Give the reviewer the source images and `blind.csv` alone. Keep `priorities.csv` separate.
+
+Retain every row and the first three columns. Enter `kind` (event, recurring, multiple or other), title, ISO date, local 24-hour start time, location, admission (yes or no) and reviewer ID. Use `none` for unknown fields. Leave all review cells blank on unfinished rows. Keep CSV columns as text.
+
+Run `& $py audit_labels.py work/review01 --compare` to list field differences for review. The tool leaves the original labels and experiment results unchanged. Keep all review files local.
