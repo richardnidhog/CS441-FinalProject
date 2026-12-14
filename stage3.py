@@ -38,7 +38,6 @@ def subset(items, indices):
 
 
 def tune(records):
-    """Optimise balanced accuracy. Break ties by fewer misses, then proximity to 0.5."""
     predictions = []
     for left, right in splits(records):
         model = train_classifier(subset(records, left))

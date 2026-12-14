@@ -71,7 +71,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
         try:
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            pass  # The reviewer cancelled this scan.
+            pass
 
     def local(self):
         host = self.headers.get("Host")
@@ -104,7 +104,6 @@ class ReviewHandler(BaseHTTPRequestHandler):
         data = self.rfile.read(length)
         if len(data) != length:
             return self.respond(400, {"error":"Incomplete image. Try again."})
-        # Serialise engine calls. A cancelled browser request can still be finishing.
         if not self.server.lock.acquire(timeout=25):
             return self.respond(503, {"error":"The scanner is still busy. Please retry in a moment."})
         try:

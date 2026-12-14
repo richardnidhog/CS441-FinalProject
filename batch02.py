@@ -24,7 +24,6 @@ def partitions(first, second):
     kept=[r for r in second if r["split"]!="exclude"]
     if any(r["kind"] not in ("duplicate","conflict") for r in second if r["split"]=="exclude"):
         raise ValueError("unrecognised exclusion")
-    # Check against all pilot rows, including old validation and test events.
     check(first+kept)
     if {r["group"] for r in first} & {r["group"] for r in kept}:
         raise ValueError("repeated event across batches")
@@ -102,7 +101,6 @@ def fit(rows,out):
 
 
 def paired(a,b):
-    """Exact paired test. A and B each contain one row per event."""
     def mapping(items):
         events=[i for i in items if i["kind"]=="event"]
         d={i["group"]:i["scores"]["ready"] for i in events}
@@ -139,7 +137,6 @@ def load_model(path,b,settings):
 
 
 def cross_validate(rows,out):
-    """Refit each component inside training folds. No validation or test rows."""
     manifest=json.loads((out/"manifest.json").read_text())
     if manifest["inputs"]!=inputs(rows):
         raise ValueError("Inputs changed after fitting")
@@ -164,8 +161,6 @@ def cross_validate(rows,out):
 def pilot_model(b,settings):
     if (PILOT/(b+".joblib")).exists():
         return load_model(PILOT,b,settings)
-    # A fresh checkout lacks binaries. Fit from archived labels and frozen
-    # hyperparameters, checking that all training OCR matches the pilot.
     manifest=json.loads((PILOT/"manifest.json").read_text())
     old=read_csv(PILOT/"annotations.csv")
     if fingerprints(old)["ocr"][b]!=manifest["ocr"][b]:

@@ -31,7 +31,6 @@ PLACE = re.compile(r"(?<!\d)\d{2,5}\s*[nsew]\.?\s*[a-z0-9]|@\s*[a-z]{2}|\b(?:caf
 
 
 def target_post(pair):
-    """Use a detected feed header and reaction counter row in both OCR streams."""
     boxes = usable(pair["rapid"])
     clock = any(re.search(r"\b\d{1,2}:\d{2}\b", b["text"]) and b["y"] < .06 for b in boxes)
     header = next((b for b in boxes if b["y"] < .24 and b["text"].strip().lower() == "follow"), None)
@@ -45,15 +44,12 @@ def target_post(pair):
 
 
 def event_fields(model, pair, capture, original=None):
-    """Read the same post for scope and extraction. Prefer explicit dates on reposts."""
     post = target_post(pair)
     if original is None:
         original, _ = venue_predict(model, pair, capture)
     fields = original.copy()
     if post is not pair:
         fields, _ = venue_predict(model, post, capture)
-        # Removing feed chrome changes line ranks. Retain a longer existing
-        # title only when it appears intact inside the selected post.
         old = " ".join(tokens(original["title"]))
         new = " ".join(tokens(fields["title"]))
         visible = " ".join(tokens(" ".join(b["text"] for b in usable(post["rapid"]))))
@@ -70,7 +66,6 @@ def event_fields(model, pair, capture, original=None):
 
 
 def schedule(lines):
-    """Count distinct schedule rows per engine, without doubling OCR matches."""
     dates, timed, ranges = set(), set(), []
     listed = False
     for i, line in enumerate(lines):
@@ -82,7 +77,6 @@ def schedule(lines):
         if len(named) == 2 and DATE_SPAN.search(line):
             found = {min(named)}
         dates.update(found)
-        # A poster may put the date and start time on consecutive lines.
         following = lines[i+1] if i+1 < len(lines) else ""
         if CLOCK.search(line) or (not EXCLUDE_TIME.search(following)
                                   and CLOCK.match(following)):
@@ -111,8 +105,6 @@ def evidence(pair, capture):
     activity = bool(re.search(r"tournament|showcase|concert|competition|festival|championship|workshop|escape\s*room|conference|market|swap|reception", both))
     timed_giveaway = bool(dates and windows and has_place and
                           re.search(r"give[\s-]*away|free\s*(?:study\s*)?(?:snacks|food|meals)|distribution", text))
-    # Two independent days or sites can require a choice. Several activities
-    # within a single advertised programme do not by themselves imply that.
     sites = sum(bool(re.search(r"^\d{2,5}\s*[nsew]\.\s*[a-z0-9]", line)) for line in lines)
     sessions = sum(bool(re.search(r"\b(?:session|class|workshop)\s*[1-9ab]\b", line))
                    and bool(CLOCK.search(line)) for line in lines)
@@ -144,7 +136,6 @@ def train_classifier(records):
 
 
 def decision(features, probability, threshold):
-    """Return an advisory decision. An appointment can span multiple dates."""
     if features["empty"]:
         return "uncertain", "unreadable"
     if features["service"]:
@@ -167,7 +158,6 @@ def decision(features, probability, threshold):
 
 
 def admission(pair, initial):
-    """Only interpret a free activity if its name is repeated in the headline."""
     post = target_post(pair)
     streams = [[b["text"].lower() for b in usable(post[k]) if b["conf"] >= .6]
                for k in ("rapid", "tess")]

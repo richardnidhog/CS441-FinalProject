@@ -14,7 +14,6 @@ COLUMNS = (*IDENTITY, *LABELS, "reviewer", "note")
 
 
 def validate(rows, inventory):
-    """Check every original, including excluded rows, before opening a review."""
     active = [r for r in rows if r["split"] != "exclude"]
     check(active)
     groups = {r["group"] for r in active}
@@ -41,7 +40,6 @@ def validate(rows, inventory):
 
 
 def priorities(dev):
-    """Different designs for one event may legitimately use different wording."""
     for row in dev:
         siblings = [r for r in dev if r["group"] == row["group"]]
         reasons = ["group varies in " + k for k in LABELS
@@ -61,7 +59,6 @@ def worksheet(dev):
 
 
 def compare(dev, entries):
-    """Return field differences only. Never promote reviews or rewrite labels."""
     expected = {r["sha256"]: r for r in dev}
     if Counter(r["sha256"] for r in entries) != Counter(expected.keys()):
         raise ValueError("Worksheet must retain each development image exactly once")

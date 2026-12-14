@@ -71,11 +71,9 @@ class Metrics(unittest.TestCase):
             metrics.paired(flags(1), {})
 
     def test_archives(self):
-        # Frozen runs are scored against the labels in force when they were made.
         for file in metrics.ARCHIVE.glob("*-test.json"):
             results = metrics.evaluate(metrics.frozen_split("test"), vlm.load(file))
             self.assertEqual(len(results), 20)
-        # The corrected IMG_2742 admission label no longer matches those runs.
         with self.assertRaisesRegex(ValueError, "Labels changed"):
             metrics.evaluate(vlm.split("test"), vlm.load(metrics.ARCHIVE / f"{metrics.BASELINE}-test.json"))
 
@@ -104,7 +102,6 @@ class Runner(unittest.TestCase):
                      patch.object(vlm.time, "sleep"), patch.dict(vlm.os.environ, VLM_API_KEY="")):
             mock.start()
             self.addCleanup(mock.stop)
-        # No credential or network needed. Supply a nonempty inert sentinel only to the mocked transport.
         vlm.os.environ["VLM_API_KEY"] = "offline"
         self.transport = patch.object(vlm.request, "urlopen")
         self.http = self.transport.start()

@@ -16,7 +16,6 @@ CLOCK = re.compile(r"\b\d{1,2}(?::\d\d)?\s*[AP]M\b",re.I)
 
 
 def revised_date(s, capture):
-    # Repair digit-like letters in dates without changing the venue text.
     s = re.sub(MONTH + r"[\s.,]*([0-3])O(?=\b|th|st)",r"\1 \g<2>0",s,flags=re.I)
     s = re.sub(MONTH + r"\s*(\d\d)(20\d\d)\b",r"\1 \2, \3",s,flags=re.I)
     num = re.search(r"(?<![\d/])(1[0-2]|0?[1-9])([/.])([0-3]?\d)(?:\2((?:20)?\d\d))?(?![\d/])",s)
@@ -52,7 +51,6 @@ def clean_line(s):
 
 
 def venue_candidates(raw, other, backend):
-    """Generate one- to three-line spans without using image names or reference fields."""
     boxes = [b for b in usable(raw) if len("".join(tokens(b["text"])))>=2]
     corroboration = "".join(tokens(" ".join(q["text"] for q in other)))
     for i, b in enumerate(boxes):
@@ -107,7 +105,6 @@ def fit_venues(train):
 
 
 def unglue(text,words):
-    """Restore spaces only if the entire run can be composed from training words."""
     def split(match):
         s=match[0]
         parts={0:[]}
@@ -122,7 +119,6 @@ def unglue(text,words):
 
 
 def venue_choice(initial, candidate, confidence, pair, words):
-    """Keep a grounded first pass, then consider a marked venue or ranked span."""
     if initial!=NONE:
         s=unglue(clean_line(initial),words)
         if VENUE.search(s) or STREET.search(s) or SITE.search(s):

@@ -11,7 +11,6 @@ from extractor import predict
 
 
 class Predictor:
-    """Reuse the trusted model and RapidOCR engine across sequential images."""
 
     def __init__(self, folder):
         manifest = json.loads((folder/"manifest.json").read_text(encoding="utf8"))

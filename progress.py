@@ -8,7 +8,6 @@ DOC = Path(__file__).resolve().parent / "Doc/FlyerSnap-Technical-Handover.md"
 
 
 def log(message):
-    # Fresh checkouts don't have the private handover.
     target = DOC if DOC.is_file() else DOC.parents[1] / "work" / "progress.log"
     target.parent.mkdir(exist_ok=True)
     with target.open("a", encoding="utf8") as f:

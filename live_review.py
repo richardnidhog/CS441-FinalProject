@@ -114,7 +114,7 @@ def live_date(fields, lines, now, vlm=None):
 
 
 class OnlineError(RuntimeError):
-    """Online extraction unavailable, local OCR still usable."""
+    pass
 
 
 def online(jpeg):
@@ -129,7 +129,6 @@ def online(jpeg):
 
 class LivePredictor(Predictor):
     def scan(self, source, capture=None, *, use_vlm=False):
-        # The legacy transport may supply capture. Never use it or EXIF as an anchor.
         now = datetime.now()
         result, jpeg, streams = super().scan(source, now.date().isoformat())
         lines = [b["text"] for boxes in streams.values() for b in boxes if b["conf"] >= .35]

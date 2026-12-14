@@ -84,7 +84,6 @@ def run(out):
     for filename in ("batch02.csv", "batch02.py", "event_reviews.json", "reviewed.py",
                      "venue_spans.csv", "refine.py", "venue.py", "stage2.py"):
         state["files"][filename] = key(Path(filename))
-    # Windows wrote the old report with CRLF. Git stores its text with LF.
     state["files"][baseline.as_posix()] = hashlib.sha256(
         baseline.read_text(encoding="utf8").encode("utf8")).hexdigest()
     out.mkdir(parents=True, exist_ok=False)

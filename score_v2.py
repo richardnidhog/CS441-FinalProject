@@ -7,15 +7,12 @@ from reviewed import frozen_labels
 from vlm_zero_shot import ROOT, save, load
 
 CORE = ("title", "date", "start_time", "location")
-# Independently checked against the printed dates in these two fixed partitions.
-# IMG_2767 also prints December 13. Never derive exclusions from a model response.
 RELATIVE_ONLY = frozenset()
 ARCHIVE = Path("runs/batch02")
 BASELINE = "new_fusion"
 
 
 def frozen_split(part):
-    """Labels in force when the archives and VLM runs were frozen (label_corrections.json)."""
     return partitions(frozen_labels("annotations.csv"), frozen_labels("batch02.csv"))[part]
 
 

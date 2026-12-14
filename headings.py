@@ -34,7 +34,6 @@ def packed(text):
 
 
 def clean(text, alternatives, vocab):
-    """Only borrow spacing from OCR with exactly matching letters and digits."""
     text = text.strip(" |:~@•")
     key = packed(text)
     alt = alternatives.get(key)
@@ -55,7 +54,6 @@ def barrier(s):
 
 
 def linked(a, b):
-    """Allow stacked lines and neighbouring words on a shared baseline."""
     h = max(a["h"], b["h"], .001)
     dy = b["y"] - a["y"]
     if abs(dy) < .4*h and b["x"] >= a["x"] + .65*a["w"]:
@@ -153,12 +151,10 @@ def fit_titles(train):
 
 
 def context_adjustment(text, initial, location):
-    """Compare with independently predicted fields, never the reference text."""
     words = tokens(text)
     adjustment = 0.
     place = [w for w in tokens(location) if w != "at"]
     if len(place) >= 2 and len(words) > len(place):
-        # Keep a venue after an explicit preposition in the actual title.
         if words[-len(place):] == place and words[-len(place)-1] not in LINKS:
             adjustment -= .32
     if (len(words) > 1 and packed(initial) == packed(text)
@@ -178,8 +174,6 @@ def select_title(model, pair, initial, *, boundaries=True, location=None):
     scores = model["ranker"].predict([x for _, x, _ in options])
     if boundaries:
         for i, (text, x, prefix) in enumerate(options):
-            # Prefer complete headings that are visually distinct from nearby
-            # credits and supported by an independent OCR reading.
             scores[i] += (.08*(x["other_engine"] and x["words"] > 1) + .07*x["ends_category"]
                           + .07*x["introduced"] + .04*x["next_schedule"]
                           - .28*x["incomplete"] - .20*x["credit"]
@@ -192,7 +186,6 @@ def select_title(model, pair, initial, *, boundaries=True, location=None):
                 scores[i] += context_adjustment(text, initial, location) - .20*prefix
     best = int(scores.argmax())
     text = options[best][0]
-    # Keep the original modifier if the new heading is only an event type.
     if (location is not None and KIND.fullmatch(text) and 2 <= len(tokens(initial)) <= 5
             and tokens(initial)[-1] == tokens(text)[-1]
             and not (barrier(initial) or CREDIT.search(initial))):
@@ -201,7 +194,6 @@ def select_title(model, pair, initial, *, boundaries=True, location=None):
 
 
 def extract(model, pair, previous):
-    """The heading pass is downstream of all Stage 3 decisions."""
     if model["title_mode"] == "baseline":
         return previous
     name = select_title(model["titles"], pair, previous["title"],

@@ -26,7 +26,6 @@ def compact(s):
 
 
 def training_roles(examples):
-    """Resolve labels by original RapidOCR index before applying post boundaries."""
     by_hash = defaultdict(dict)
     for label in read_csv("venue_spans.csv"):
         table = by_hash[label["sha256"]]
@@ -52,7 +51,6 @@ def training_roles(examples):
 
 
 def adjacent(a, b):
-    """Require neighbouring rows in the same column, in reading order."""
     dy = b["y"] - a["y"]
     overlap = min(a["x"]+a["w"], b["x"]+b["w"]) - max(a["x"], b["x"])
     return (0 < dy <= min(.095, 2.8*max(a["h"], b["h"]))
@@ -92,7 +90,6 @@ def fit_roles(data, roles):
 
 
 def normalize(s):
-    # Split glued compass directions and ordinal streets, keeping room IDs intact.
     s = TRAILING_TIME.sub("", s)
     s = re.sub(r"\b(\d{2,5})\s*([NSEW])\.?\s*(?=\d+(?:st|nd|rd|th)\b|\d+(?:st|nd|rd|th)(?:st|ave|rd))",
                r"\1 \2 ", s, flags=re.I)
@@ -118,7 +115,6 @@ def repair(model, pair, original, sponsors=True, rooms=True):
     parts = []
     for box in boxes:
         s = box["text"]
-        # Accept spacing from the other engine only with identical content.
         alt = other.get(compact(s), "")
         if " " not in s and " " in alt and all(len(t) > 1 for t in tokens(alt)):
             s = alt
@@ -134,7 +130,6 @@ def repair(model, pair, original, sponsors=True, rooms=True):
         if sponsor(i) or not s:
             continue
         raw = boxes[i]["text"]
-        # A time and a venue can share a box. Drop just the time prefix.
         if "@" in raw and CLOCK.search(raw.partition("@")[0]):
             value = raw.partition("@")[2].strip()
             value = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", value)
@@ -144,7 +139,6 @@ def repair(model, pair, original, sponsors=True, rooms=True):
             return re.sub(r"(?<=\D)(?=\d)", " ", s)
         if compact(s) == "the" + compact(result) and scores[i]["building"] > .55:
             return s
-        # Skip intervening text only when it belongs to another column.
         for j in range(i-1, max(-1, i-4), -1):
             if not adjacent(boxes[j], boxes[i]):
                 continue

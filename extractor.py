@@ -131,7 +131,6 @@ def features(boxes, i):
 
 
 def aligned(text, value):
-    """Weak line supervision from the training transcription only."""
     if value == NONE:
         return False
     a, b = ["".join(tokens(t)) for t in (text, value)]
@@ -157,7 +156,6 @@ def train(examples, c):
 
 
 def assemble(boxes, scores, k):
-    """Join adjacent lines, preserving room identifiers and excluding dates."""
     def temporal(s):
         return bool(DATE.search(s) or start(s)!=NONE or re.fullmatch(r"20\d\d|"+DAY,s,re.I))
 

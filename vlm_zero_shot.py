@@ -73,7 +73,6 @@ def convert(obj):
     check(obj, SCHEMA)
     d = obj["date"] or {}
     month, day, year = (d.get(k) for k in ("month", "day", "year"))
-    # Expand printed two-digit years using the same century as the OCR parser.
     if year is not None and 0 <= year <= 99:
         year += 2000
     if month is not None and not 1 <= month <= 12 or day is not None and not 1 <= day <= 31:

@@ -10,11 +10,6 @@ from dataset import check, read_csv
 
 
 def frozen_labels(path, ledger="label_corrections.json"):
-    """Rebuild the labels that the frozen runs were scored against.
-
-    Undo every correction in the ledger and the review change, then require
-    the rebuilt file to match the SHA-256 recorded before the corrections.
-    """
     spec = json.loads(Path(ledger).read_text(encoding="utf8"))
     rows = read_csv(path)
     by_file = {r["file"]: r for r in rows}
@@ -54,8 +49,6 @@ def apply_reviews(rows, reviews=None):
                 raise ValueError("Review outside approved training data")
             if "end_date" in item and date.fromisoformat(item["end_date"]) < date.fromisoformat(item["date"]):
                 raise ValueError("Reversed event dates")
-            # The canonical event retains its external dates. The image target
-            # only includes evidence available from the poster and capture date.
             row.update({k: item[k] for k in ("kind", "title", "location", "start_time", "note")})
             row.update(date=item["poster_date"], review="verified", event_details=item)
         result.append(row)
@@ -74,6 +67,5 @@ def focus(row, boxes):
     bounds = row.get("event_details", {}).get("training_y_range")
     if not bounds:
         return boxes
-    # Filter both OCR streams using normalized coordinates of the annotated post.
     low, high = bounds
     return [b for b in boxes if low <= b["y"] + b["h"] / 2 < high]
