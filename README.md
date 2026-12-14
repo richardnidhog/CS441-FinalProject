@@ -19,7 +19,15 @@ On a fresh checkout, follow [the setup instructions](#run-the-tests) and [reprod
 3. Edit or clear fields. **Reset** restores the original suggestions. Check the extra prompt for ambiguous events. A title is required. Acknowledge any missing date, start time or venue to keep those fields blank.
 4. **Confirm details** shows the reviewed record. You can edit it again, copy it or start over. Cancelling, refreshing or leaving the page discards the review. Copies remain on your clipboard.
 
-The server processes images in memory. Corrections stay in the tab and do not change predictions or training labels. Confirmation creates no calendar event. Calendar export is planned for Stage 6.
+The server processes images in memory. Corrections stay in the tab and do not change predictions or training labels.
+
+## Stage 6 · Download a calendar event
+
+1. Confirm the reviewed title, date, start time and venue. Incomplete reviews can still be copied. Use **Edit again** to fill in any missing details before export.
+2. Select the time zone **at the venue**. For example, choose America/Chicago for Champaign and America/Indiana/Indianapolis for West Lafayette. A skipped local time requires correction. If the clock repeats an hour, choose the first or second occurrence.
+3. Check the confirmation box and select **Download .ics**. Open the file in your calendar and review it before importing. Changing the zone, occurrence or event details requires confirmation again.
+
+The [calendar writer](review_ui/calendar.js) runs in the browser. It records the start in UTC and includes the venue zone and admission in the description. Calendar apps may display the equivalent time in your own zone. Set an end time in the calendar if needed. Only the start is exported. Downloaded files remain on your device after you clear a review.
 
 ## Current development model
 
@@ -60,6 +68,8 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -m pip install -r requirements.txt
 & $py -m unittest -v
 ```
+
+Run `node --test test_calendar.cjs` with Node.js 22 or newer for the calendar tests. The application itself needs only the Python setup, trained model and a modern browser.
 
 ## Pilot evidence
 

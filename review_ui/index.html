@@ -6,6 +6,7 @@
 <title>FlyerSnap · Review a flyer</title>
 <link rel="icon" href="/mark.svg">
 <link rel="stylesheet" href="/review.css">
+<script defer src="/calendar.js"></script>
 <script defer src="/review.js"></script>
 </head>
 <body>
@@ -104,11 +105,23 @@
   <section id="done" class="center" hidden>
     <div class="success"><svg><use href="#check"/></svg></div>
     <h2 tabindex="-1">Details confirmed</h2>
-    <p>This review stays in this tab. No calendar event has been created.</p>
+    <p>Copy the details or download a file to import into your calendar.</p>
     <div class="panel result"><h3 id="finalTitle"></h3><dl id="summary"></dl>
-      <div class="row"><button class="plain" id="edit">Edit again</button><button class="primary" id="copyButton"><svg><use href="#copy"/></svg>Copy details</button></div>
+      <div class="row"><button class="plain" id="edit">Edit again</button><button class="plain" id="copyButton"><svg><use href="#copy"/></svg>Copy details</button></div>
+      <p id="copied" role="status"></p>
+      <div class="export">
+        <h3>Calendar export</h3>
+        <p id="blocked" class="warning">Edit the details to add the event title, date, start time and venue before exporting.</p>
+        <div id="options" hidden>
+          <div class="field"><label for="zone">Time zone at the venue</label>
+            <select id="zone"><option value="">Choose a time zone</option></select></div>
+          <div class="field" id="repeat" hidden><label for="occurrence">This time occurs twice. Choose a start.</label><select id="occurrence"></select></div>
+          <p id="clockHint" role="status"></p>
+          <label class="ack"><input type="checkbox" id="verified" disabled>I confirm the event, venue, date, start time and time zone.</label>
+          <button class="primary" id="download" disabled><svg><use href="#calendar"/></svg>Download .ics</button>
+        </div>
+      </div>
     </div>
-    <p role="status" id="copied"></p>
     <button class="plain cancel">Review another flyer <svg><use href="#arrow"/></svg></button>
   </section>
 </main>
@@ -117,7 +130,7 @@
   <ol><li>Choose a flyer or try the sample. The scanner reads the image on this computer.</li>
     <li>Compare the suggested details with the flyer. Use <b>Detected text</b> to locate a line, or zoom in to read a room number.</li>
     <li>Check that the details belong to one event. Correct any mistakes, then confirm and copy your review.</li></ol>
-  <p>Images and corrections aren’t saved. Refreshing, cancelling or starting over clears your review.</p>
+  <p>For calendar export, confirm the venue’s time zone and download the .ics file. Open it in your calendar to import the event. Refreshing or cancelling clears the review. Downloads and clipboard copies remain.</p>
   <form method="dialog"><button class="primary">Got it</button></form>
 </dialog>
 </body></html>

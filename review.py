@@ -15,6 +15,7 @@ from predict import Predictor
 
 ROOT = Path(__file__).resolve().parent
 STATIC = {"/":"index.html", "/review.js":"review.js", "/review.css":"review.css",
+          "/calendar.js":"calendar.js",
           "/sample.svg":"sample.svg", "/mark.svg":"mark.svg"}
 MIME = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml"}
 LIMIT = 20 * 1024 * 1024

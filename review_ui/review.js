@@ -18,6 +18,7 @@ function show(id) {
 function discard() {
   pending?.abort();
   pending = scan = confirmed = null;
+  resetExport();
   el("preview").removeAttribute("src");
   el("eventForm").reset();
   el("title").setCustomValidity("");
@@ -258,6 +259,7 @@ function details(record) {
 el("eventForm").onsubmit = event => {
   event.preventDefault();
   confirmed = current();
+  resetExport();
   el("finalTitle").textContent = confirmed.title;
   el("summary").replaceChildren();
   for (const [label, value] of details(confirmed)) {
@@ -272,6 +274,7 @@ el("eventForm").onsubmit = event => {
 
 el("edit").onclick = () => {
   confirmed = null;
+  resetExport();
   el("copied").textContent = "";
   show("review");
   resize();
@@ -285,4 +288,56 @@ el("copyButton").onclick = async () => {
   } catch {
     if (record === confirmed) el("copied").textContent = "Select the details above to copy them manually.";
   }
+};
+
+const zones = ["America/Chicago", "America/Indiana/Indianapolis", "America/New_York",
+  "America/Denver", "America/Los_Angeles", "UTC"];
+for (const name of new Set([...zones, ...(Intl.supportedValuesOf?.("timeZone") || [])])) {
+  el("zone").add(new Option(name.replaceAll("_", " "), name));
+}
+let uid;
+
+function resetExport() {
+  uid = confirmed ? crypto.randomUUID() : null;
+  el("blocked").hidden = flyerCalendar.complete(confirmed);
+  el("options").hidden = !el("blocked").hidden;
+  el("zone").value = "";
+  chooseZone();
+}
+
+function chooseZone() {
+  const zone = el("zone").value;
+  const choices = flyerCalendar.starts(confirmed, zone);
+  el("repeat").hidden = choices.length < 2;
+  el("occurrence").replaceChildren(new Option("Select an occurrence", ""));
+  for (const [i, ms] of choices.entries()) {
+    const label = (i ? "Second" : "First") + " · " + new Date(ms).toISOString().slice(11, 16) + " UTC";
+    el("occurrence").add(new Option(label, String(ms)));
+  }
+  if (choices.length === 1) el("occurrence").selectedIndex = 1;
+  el("clockHint").textContent = zone && !choices.length
+    ? "This local time does not exist in the selected zone. Check the clock change or edit the start."
+    : "The file includes the start time only. Set an end time in your calendar if needed.";
+  invalidate();
+}
+
+function invalidate() {
+  el("verified").checked = false;
+  el("verified").disabled = !el("occurrence").value;
+  el("download").disabled = true;
+}
+el("zone").onchange = chooseZone;
+el("occurrence").onchange = invalidate;
+el("verified").onchange = () => {
+  el("download").disabled = !el("verified").checked || el("verified").disabled;
+};
+el("download").onclick = () => {
+  if (!confirmed || !el("occurrence").value || el("download").disabled) return;
+  const data = flyerCalendar.build(confirmed, el("zone").value, Number(el("occurrence").value),
+    el("verified").checked, uid);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([data], {type: "text/calendar;charset=utf-8"}));
+  link.download = "FlyerSnap-" + confirmed.date + ".ics";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 };
