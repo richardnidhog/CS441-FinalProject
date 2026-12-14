@@ -29,6 +29,17 @@ The server processes images in memory. Corrections stay in the tab and do not ch
 
 The [calendar writer](review_ui/calendar.js) runs in the browser. It records the start in UTC and includes the venue zone and admission in the description. Calendar apps may display the equivalent time in your own zone. Set an end time in the calendar if needed. Only the start is exported. Downloaded files remain on your device after you clear a review.
 
+## Zero-shot experiment and four-field scoring
+
+Run `& $py score_v2.py` to compare the archived OCR predictions with no API calls, training or model files. The five 23-image test archives are included. Three full validation archives are available locally after reproducing Batch 02. The scorer uses the event labels in the original CSVs. Results appear as v1 / v2 pairs. V2 compares month and day and requires a correct title, date, start and venue for calendar readiness. Relative-only dates are excluded from date accuracy. The current event partitions contain no such dates. Admission descriptions are optional VLM output and carry no score. These experimental changes leave the existing review application and historical v1 reports unchanged.
+
+The optional [zero-shot runner](vlm_zero_shot.py) sends images to OpenAI and incurs API charges. Use only with permission to share the flyers. Restore the original files, provide VLM_API_KEY through the environment, and exclude `/results/vlm/` in the local Git configuration before running. Keep the raw response cache, metadata and derived predictions private. Never delete the cache to repeat a test.
+
+1. Run `& $py vlm_zero_shot.py val` on the fixed 25 validation images. Check JSON formatting and parse failures.
+2. Run `& $py vlm_zero_shot.py freeze` to record the validated configuration.
+3. Run `& $py vlm_zero_shot.py test` once on the 23 Batch 02 test images. The runner reuses cached responses on resume.
+4. Run `& $py score_v2.py` to include the cached VLM predictions and compute the exact paired McNemar test against the validation-selected Batch 02 fusion pipeline.
+
 ## Current development model
 
 [Stage 4](stage4.py) ranks nearby heading lines from both OCR engines. It uses their layout, checks for sponsor text and compares title candidates with the predicted venue. The [development comparison](runs/title01/manifest.json) found 9/16 exact titles on validation, up from 2/16. Across five grouped training folds the count rose from 8/63 to 18/63. Validation records with all five fields correct increased from 2/16 to 8/16. The classifier and the other four fields were unchanged.
