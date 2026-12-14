@@ -1,9 +1,42 @@
 """Apply the approved decisions without rewriting the historical experiments."""
+import csv
 from datetime import date
+import hashlib
+import io
 import json
 from pathlib import Path
 
 from dataset import check, read_csv
+
+
+def frozen_labels(path, ledger="label_corrections.json"):
+    """Rebuild the labels that the frozen runs were scored against.
+
+    Undo every correction in the ledger and the review change, then require
+    the rebuilt file to match the SHA-256 recorded before the corrections.
+    """
+    spec = json.loads(Path(ledger).read_text(encoding="utf8"))
+    rows = read_csv(path)
+    by_file = {r["file"]: r for r in rows}
+    for fix in spec["corrections"]:
+        row = by_file.get(fix["file"])
+        if row is None:
+            continue
+        if row[fix["field"]] != fix["new"]:
+            raise ValueError(f"Correction not applied: {fix['file']} {fix['field']}")
+        row[fix["field"]] = fix["old"]
+    for row in rows:
+        if row["review"] != spec["review"]["to"]:
+            raise ValueError(f"Unreviewed row: {row['file']}")
+        row["review"] = spec["review"]["from"]
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    digest = hashlib.sha256(buf.getvalue().encode("utf8")).hexdigest()
+    if digest != spec["frozen"][Path(path).name]:
+        raise ValueError(f"Ledger does not rebuild the frozen {path}")
+    return rows
 
 
 def apply_reviews(rows, reviews=None):

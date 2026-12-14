@@ -1,8 +1,10 @@
 """Read-only paired scoring of archived OCR predictions and optional cached VLM predictions."""
 from pathlib import Path
 from scipy.stats import binomtest
+from batch02 import partitions
 from dataset import FIELDS, score
-from vlm_zero_shot import split, ROOT, save, load
+from reviewed import frozen_labels
+from vlm_zero_shot import ROOT, save, load
 
 CORE = ("title", "date", "start_time", "location")
 # Independently checked against the printed dates in these two fixed partitions.
@@ -10,6 +12,11 @@ CORE = ("title", "date", "start_time", "location")
 RELATIVE_ONLY = frozenset()
 ARCHIVE = Path("runs/batch02")
 BASELINE = "new_fusion"
+
+
+def frozen_split(part):
+    """Labels in force when the archives and VLM runs were frozen (label_corrections.json)."""
+    return partitions(frozen_labels("annotations.csv"), frozen_labels("batch02.csv"))[part]
 
 
 def marks(row, result, relative=False):
@@ -75,7 +82,7 @@ def tables(models):
 def main():
     ROOT.mkdir(parents=True, exist_ok=True)
     for part in ("val", "test"):
-        rows = split(part)
+        rows = frozen_split(part)
         models = {p.stem.rsplit("-",1)[0]:evaluate(rows, load(p))
                   for p in sorted(ARCHIVE.glob("*-"+part+".json"))}
         if part == "test" and len(models) != 5:

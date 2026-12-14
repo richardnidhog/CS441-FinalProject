@@ -62,7 +62,7 @@ The [venue comparison](runs/venue01/manifest.json) uses the same reviewed labels
 
 On 20 held-out events, the combined model matched 16 dates, 18 start times and 4 venues. Two correct missing values contribute to both start and venue counts. Of the 18 flyers giving all three details, 13 had the date and time right together and one also had the venue right. The selected pilot model had zero ready records on the same events. The paired difference was inconclusive.
 
-See the [paired test results](runs/batch02/test.json) and [provisional Batch 02 labels and exclusions](batch02.csv).
+See the [paired test results](runs/batch02/test.json) and [Batch 02 labels and exclusions](batch02.csv). These results were scored before the label corrections described below. One test label (IMG_2742, admission) has since changed. [label_corrections.json](label_corrections.json) and `score_v2.py` reproduce the reported scores against the original labels.
 
 ## Start here
 
@@ -94,7 +94,7 @@ The 72 images cover 67 groups. The split contains 43 training, 13 validation and
 | Location exact match | 0/8 | 1/8 |
 | Calendar-ready | 0/8 | 1/8 |
 
-These provisional, AI-assisted labels still need independent review. The pilot gives no clear evidence of a better pipeline. The later comparison uses different events.
+These labels are AI-assisted. On 13 December 2026 an AI visual check compared every image with its row, corrected four labels ([label_corrections.json](label_corrections.json)) and marked all rows `verified`. That check does not replace independent human review. The pilot gives no clear evidence of a better pipeline. The later comparison uses different events.
 
 ## Reproduce training and inference
 

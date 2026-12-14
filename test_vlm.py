@@ -10,6 +10,8 @@ from PIL import Image
 
 import vlm_zero_shot as vlm
 import score_v2 as metrics
+from dataset import read_csv
+from reviewed import frozen_labels
 
 
 def sample():
@@ -69,10 +71,24 @@ class Metrics(unittest.TestCase):
             metrics.paired(flags(1), {})
 
     def test_archives(self):
-        rows = vlm.split("test")
+        # Frozen runs are scored against the labels in force when they were made.
         for file in metrics.ARCHIVE.glob("*-test.json"):
-            results = metrics.evaluate(rows, vlm.load(file))
+            results = metrics.evaluate(metrics.frozen_split("test"), vlm.load(file))
             self.assertEqual(len(results), 20)
+        # The corrected IMG_2742 admission label no longer matches those runs.
+        with self.assertRaisesRegex(ValueError, "Labels changed"):
+            metrics.evaluate(vlm.split("test"), vlm.load(metrics.ARCHIVE / f"{metrics.BASELINE}-test.json"))
+
+    def test_corrections_ledger(self):
+        for path in ("annotations.csv", "batch02.csv"):
+            frozen, current = frozen_labels(path), read_csv(path)
+            changed = {(c["file"], k) for c, f in zip(current, frozen)
+                       for k in c if k != "review" and c[k] != f[k]}
+            ledger = json.loads(Path("label_corrections.json").read_text(encoding="utf8"))
+            listed = {(x["file"], x["field"]) for x in ledger["corrections"]
+                      if any(r["file"] == x["file"] for r in current)}
+            self.assertEqual(changed, listed)
+            self.assertTrue(all(r["review"] == "verified" for r in current))
 
 
 class Runner(unittest.TestCase):
