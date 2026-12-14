@@ -29,6 +29,11 @@ class Metrics(unittest.TestCase):
         self.assertFalse(marks["v1"]["date"])
         self.assertTrue(marks["v2"]["ready"])
 
+    def test_two_digit_printed_year(self):
+        result = vlm.convert(dict(sample(), date=dict(sample()["date"], year=26)))
+        self.assertEqual(result["prediction"]["date"], "2026-12-10")
+        self.assertEqual(result["printed_date"]["year"], 26)
+
     def test_wrong_year_and_title(self):
         pred = dict(self.row, date="2019-12-10")
         self.assertTrue(metrics.marks(self.row, dict(prediction=pred))["v2"]["ready"])

@@ -1,6 +1,6 @@
 # FlyerSnap
 
-FlyerSnap reads a campus event flyer and proposes five calendar fields — title, date, start time, venue and admission status. This CS 441 proof of concept compares Tesseract and RapidOCR with logistic regression for event detection and text classification. A combined pipeline ranks venue candidates from both engines. Date, time and admission use parsing rules.
+FlyerSnap reads a campus event flyer and proposes four core fields — title, date, start time and venue. This CS 441 proof of concept compares Tesseract and RapidOCR with logistic regression for event detection and text classification. A combined pipeline ranks venue candidates from both engines. The optional OpenAI vision mode also extracts an admission description.
 
 **Review every prediction.** Stylised titles and incomplete venue details still need correction. Use the local review page to compare the suggestions with the flyer.
 
@@ -14,12 +14,12 @@ With the Stage 4 model in `runs/title01` and English OCR data in `work/eng.train
 
 On a fresh checkout, follow [the setup instructions](#run-the-tests) and [reproduce training](#reproduce-training-and-inference) first. Then use `& $py review.py --run runs/localTitles --open`. The server listens on [127.0.0.1:4410](http://127.0.0.1:4410/). Use `--port` to choose another local port. Press Ctrl+C in the terminal to stop it.
 
-1. Choose **Try the sample flyer** or drop one JPEG, PNG, HEIC or WebP image up to 20 MB and 50 megapixels. The sample goes through the same OCR and prediction pipeline. Set the optional photo date before uploading if you know when a relative date was posted.
-2. Compare the five fields with the preview. In **Detected text**, switch between RapidOCR and Tesseract. Select a line to highlight it on the flyer. Check the year, room number and any competing sessions.
+1. Select **Local OCR** (default) or **OpenAI vision**. Online mode sends the flyer to OpenAI, incurs API charges and requires VLM_API_KEY in the server environment. Only send images you have permission to share. Choose **Try the sample flyer** or drop one JPEG, PNG, HEIC or WebP image up to 20 MB and 50 megapixels. The sample goes through the same OCR and prediction pipeline.
+2. Compare the four core fields with the preview. In **Detected text**, switch between RapidOCR and Tesseract. Select a line to highlight it on the flyer. Check the year, room number and any competing sessions.
 3. Edit or clear fields. **Reset** restores the original suggestions. Check the extra prompt for ambiguous events. A title is required. Acknowledge any missing date, start time or venue to keep those fields blank.
 4. **Confirm details** shows the reviewed record. You can edit it again, copy it or start over. Cancelling, refreshing or leaving the page discards the review. Copies remain on your clipboard.
 
-The server processes images in memory. Corrections stay in the tab and do not change predictions or training labels.
+The server processes review images in memory. Both modes use the computer’s local clock as the only date anchor. An explicit year takes priority. With a weekday and month/day, the app finds the nearest matching year. Without a weekday it uses the next occurrence. Verify any inferred year, especially on older flyers. Local OCR provides the transcript and scheduling warnings in both modes. Corrections stay in the tab and do not change predictions or training labels.
 
 ## Stage 6 · Download a calendar event
 
@@ -27,11 +27,11 @@ The server processes images in memory. Corrections stay in the tab and do not ch
 2. Select the time zone **at the venue**. For example, choose America/Chicago for Champaign and America/Indiana/Indianapolis for West Lafayette. A skipped local time requires correction. If the clock repeats an hour, choose the first or second occurrence.
 3. Check the confirmation box and select **Download .ics**. Open the file in your calendar and review it before importing. Changing the zone, occurrence or event details requires confirmation again.
 
-The [calendar writer](review_ui/calendar.js) runs in the browser. It records the start in UTC and includes the venue zone and admission in the description. Calendar apps may display the equivalent time in your own zone. Set an end time in the calendar if needed. Only the start is exported. Downloaded files remain on your device after you clear a review.
+The [calendar writer](review_ui/calendar.js) runs in the browser. It records the start in UTC and includes the venue zone and any nonempty admission description. Calendar apps may display the equivalent time in your own zone. Set an end time in the calendar if needed. Only the start is exported. Downloaded files remain on your device after you clear a review.
 
 ## Zero-shot experiment and four-field scoring
 
-Run `& $py score_v2.py` to compare the archived OCR predictions with no API calls, training or model files. The five 23-image test archives are included. Three full validation archives are available locally after reproducing Batch 02. The scorer uses the event labels in the original CSVs. Results appear as v1 / v2 pairs. V2 compares month and day and requires a correct title, date, start and venue for calendar readiness. Relative-only dates are excluded from date accuracy. The current event partitions contain no such dates. Admission descriptions are optional VLM output and carry no score. These experimental changes leave the existing review application and historical v1 reports unchanged.
+Run `& $py score_v2.py` to compare the archived OCR predictions with no API calls, training or model files. The five 23-image test archives are included. Three full validation archives are available locally after reproducing Batch 02. The scorer uses the event labels in the original CSVs. Results appear as v1 / v2 pairs. V2 compares month and day and requires a correct title, date, start and venue for calendar readiness. Relative-only dates are excluded from date accuracy. The current event partitions contain no such dates. Admission descriptions are optional VLM output and carry no score. The live application uses the clock after extraction. The benchmark evaluates printed dates before any such inference. Historical v1 reports remain unchanged.
 
 The optional [zero-shot runner](vlm_zero_shot.py) sends images to OpenAI and incurs API charges. Use only with permission to share the flyers. Restore the original files, provide VLM_API_KEY through the environment, and exclude `/results/vlm/` in the local Git configuration before running. Keep the raw response cache, metadata and derived predictions private. Never delete the cache to repeat a test.
 
@@ -110,12 +110,12 @@ Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/tesser
 & $py prepare.py --ocr
 & $py tess.py
 & $py stage4.py runs/localTitles
-& $py predict.py Data/batch02/internet/IMG_2747.PNG --capture 2026-12-13 --run runs/localTitles
+& $py predict.py Data/batch02/internet/IMG_2747.PNG --run runs/localTitles
 ```
 
 Stage 4 verifies the input hashes and rebuilds the Stage 3 baseline from the OCR caches. It checks that each fold reproduces the original classifier threshold and scores. The [title extractor](headings.py) learns its vocabulary and candidate ranking from the training partition of each fold. To replay the earlier experiments separately, use `& $py stage3.py runs/localScope` or `& $py stage2.py runs/localVenue`.
 
-The [training line labels](venue_spans.csv) reference original RapidOCR line indices and text hashes. An OCR mismatch stops the run to prevent training on shifted lines. The local model is saved as `fusion.joblib`. Select the run explicitly with `--run`. Without that flag the CLI still uses the pilot.
+The [training line labels](venue_spans.csv) reference original RapidOCR line indices and text hashes. An OCR mismatch stops the run to prevent training on shifted lines. The local model is saved as `fusion.joblib`. Select the run explicitly with `--run`. The CLI defaults to runs/title01 and local OCR.
 
 For a separate replay of the earlier Batch 02 comparison, use the same caches and run
 

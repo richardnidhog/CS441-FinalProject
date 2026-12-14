@@ -58,8 +58,8 @@ const flyerCalendar = (() => {
     if (!checked || !starts(record, zone).includes(instant)) {
       throw new Error("Confirm the event details and choose a valid start time.");
     }
-    const admission = {yes: "Free", no: "Paid", none: "Not specified"}[record.free];
-    const description = "Venue time zone: " + zone + "\nAdmission: " + admission;
+    const description = "Venue time zone: " + zone +
+      (record.admission_description ? "\nAdmission: " + record.admission_description : "");
     return [
       "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FlyerSnap//Event Review//EN",
       "BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + stamp(Date.now()), "DTSTART:" + stamp(instant),

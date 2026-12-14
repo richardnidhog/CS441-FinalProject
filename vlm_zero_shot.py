@@ -73,6 +73,9 @@ def convert(obj):
     check(obj, SCHEMA)
     d = obj["date"] or {}
     month, day, year = (d.get(k) for k in ("month", "day", "year"))
+    # Expand printed two-digit years using the same century as the OCR parser.
+    if year is not None and 0 <= year <= 99:
+        year += 2000
     if month is not None and not 1 <= month <= 12 or day is not None and not 1 <= day <= 31:
         raise ValueError("date")
     if year is not None and not 1000 <= year <= 9999:
@@ -95,7 +98,14 @@ def convert(obj):
 def save(path, obj):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf8")
-    temp.replace(path)
+    for attempt in range(5):
+        try:
+            temp.replace(path)
+            break
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(.2)
 
 
 def load(path):
@@ -110,14 +120,18 @@ def call(row, meta, persist):
     photo, _ = decode(Path(row["file"]))
     buf = io.BytesIO()
     photo.save(buf, "JPEG", quality=92, exif=b"")
-    url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    return request_image(buf.getvalue(), row["sha256"], meta, persist)
+
+
+def request_image(jpeg, image_id, meta, persist):
+    url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
     body = dict(**PARAMS, messages=[dict(role="user", content=[
         dict(type="text", text=PROMPT), dict(type="image_url", image_url=dict(url=url, detail="high"))])])
     req = request.Request("https://api.openai.com/v1/chat/completions", json.dumps(body).encode(),
                           {"Content-Type": "application/json",
                            "Authorization": "Bearer " + os.environ["VLM_API_KEY"]})
     for attempt in range(3):
-        log = dict(image=row["sha256"], timestamp=now(), attempt=attempt+1)
+        log = dict(image=image_id, timestamp=now(), attempt=attempt+1)
         meta["calls"].append(log)
         persist()
         try:

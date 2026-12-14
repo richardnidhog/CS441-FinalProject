@@ -1,8 +1,14 @@
 "use strict";
 
 const el = id => document.getElementById(id);
-const fields = ["title", "date", "start_time", "location", "free"];
-const admission = {yes: "Free", no: "Paid", none: "Not specified"};
+const fields = ["title", "date", "start_time", "location", "admission_description"];
+function updateMode() {
+  const online = el("mode").value === "vlm";
+  el("privacy").hidden = !online;
+  document.querySelector(".local").hidden = online;
+}
+el("mode").onchange = updateMode;
+updateMode();
 const viewport = el("viewport");
 let pending, scan, confirmed;
 let scale = 1;
@@ -22,12 +28,14 @@ function discard() {
   el("preview").removeAttribute("src");
   el("eventForm").reset();
   el("title").setCustomValidity("");
-  el("file").value = el("capture").value = "";
+  el("file").value = "";
+  el("mode").value = "ocr";
+  updateMode();
   for (const id of ["ocr", "summary", "filename", "photoDate", "finalTitle", "copied",
                     "busyName", "error", "scopeTitle", "reason", "hints"]) {
     el(id).replaceChildren();
   }
-  document.querySelectorAll(".field small").forEach(note => note.remove());
+  el("eventForm").querySelectorAll(".field small").forEach(note => note.remove());
   el("error").hidden = true;
   show("home");
 }
@@ -37,7 +45,7 @@ function error(message) {
   el("error").hidden = false;
 }
 
-async function read(file, capture) {
+async function read(file) {
   if (!file || pending || scan) return;
   if (!file.size || file.size > 20 * 1024 * 1024) return error("Choose an image between 1 byte and 20 MB.");
   const request = new AbortController();
@@ -46,7 +54,7 @@ async function read(file, capture) {
   show("busy");
   try {
     const headers = {"X-FlyerSnap": "scan"};
-    if (capture) headers["X-Capture-Date"] = capture;
+    if (el("mode").value === "vlm") headers["X-FlyerSnap-Mode"] = "vlm";
     const response = await fetch("/scan", {method: "POST", headers, body: file, signal: request.signal});
     const result = await response.json();
     if (pending !== request) return;
@@ -57,7 +65,8 @@ async function read(file, capture) {
     scan = result;
     pending = null;
     el("filename").textContent = file.name;
-    el("photoDate").textContent = result.prediction.capture ? "Photo · " + result.prediction.capture : "";
+    el("admissionRow").hidden = result.prediction.mode !== "vlm";
+    el("photoDate").textContent = el("admissionRow").hidden ? "Local OCR" : "OpenAI vision";
     el("engine").value = result.lines.rapid.length ? "rapid" : "tess";
     renderLines();
     describeScope();
@@ -76,7 +85,7 @@ el("helpButton").onclick = () => el("info").showModal();
 document.querySelectorAll(".cancel").forEach(button => button.onclick = discard);
 el("pick").onclick = () => el("file").click();
 el("file").onchange = event => {
-  read(event.target.files[0], el("capture").value);
+  read(event.target.files[0]);
   event.target.value = "";
 };
 for (const event of ["dragover", "drop"]) window.addEventListener(event, e => e.preventDefault());
@@ -85,7 +94,7 @@ el("drop").ondragleave = () => el("drop").classList.remove("drag");
 el("drop").ondrop = e => {
   el("drop").classList.remove("drag");
   if (e.dataTransfer.files.length !== 1) return error("Drop one flyer at a time.");
-  read(e.dataTransfer.files[0], el("capture").value);
+  read(e.dataTransfer.files[0]);
 };
 
 el("sample").onclick = async () => {
@@ -186,12 +195,12 @@ function describeScope() {
 
 function suggestion(key) {
   const value = scan.prediction.fields[key];
-  return key !== "free" && value === "none" ? "" : value;
+  return !value || value === "none" ? "" : value;
 }
 
 function fill(restore) {
   for (const key of fields) {
-    el(key).value = restore ? suggestion(key) : (key === "free" ? "none" : "");
+    el(key).value = restore ? suggestion(key) : "";
   }
   checkFields();
 }
@@ -206,7 +215,7 @@ function checkFields() {
   el("override").checked = el("incomplete").checked = false;
   for (const key of fields) {
     const parent = el(key).parentElement;
-    parent.classList.toggle("missing", !draft[key]);
+    parent.classList.toggle("missing", !draft[key] && key !== "admission_description");
     let note = parent.querySelector("small");
     if (!note) {
       note = document.createElement("small");
@@ -214,7 +223,7 @@ function checkFields() {
     }
     const original = suggestion(key);
     note.hidden = draft[key] === original;
-    note.textContent = "Original suggestion · " + (key === "free" ? admission[original] : original || "Blank");
+    note.textContent = "Original suggestion · " + (original || "Blank");
   }
   const missing = [];
   if (!draft.date) missing.push("date");
@@ -225,8 +234,8 @@ function checkFields() {
   const hints = [];
   if (missing.length) hints.push("Missing " + missing.join(", ") + ".");
   const text = Object.values(scan.lines).flat().map(line => line.text).join("\n");
-  if (draft.date && !text.includes(draft.date.slice(0, 4))) {
-    hints.push("Verify the year. It may have been inferred.");
+  if (scan.prediction.year_inferred && draft.date && draft.date === suggestion("date")) {
+    hints.push("Inferred year needs review. Check the date against the flyer.");
   }
   const compact = value => value.toLowerCase().replace(/\W/g, "");
   const room = /\b(?:room|rm)\.?\s*([a-z]?\d+\w*)/i.exec(text);
@@ -252,7 +261,7 @@ function details(record) {
     ["Date", record.date || "Unspecified"],
     ["Start time", record.start_time || "Unspecified"],
     ["Venue", record.location || "Unspecified"],
-    ["Admission", admission[record.free]]
+    ...(record.admission_description ? [["Admission", record.admission_description]] : [])
   ];
 }
 

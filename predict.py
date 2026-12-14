@@ -65,9 +65,9 @@ def run(path, folder, capture=None):
 
 
 if __name__=="__main__":
+    from live_review import LivePredictor
     parser = argparse.ArgumentParser()
     parser.add_argument("image",type=Path)
-    parser.add_argument("--run",type=Path,default=Path("runs/pilot"))
-    parser.add_argument("--capture",help="Override EXIF with YYYY-MM-DD")
+    parser.add_argument("--run",type=Path,default=Path("runs/title01"))
     args = parser.parse_args()
-    print(json.dumps(run(args.image,args.run,args.capture),indent=2))
+    print(json.dumps(LivePredictor(args.run).scan(args.image)[0],indent=2))

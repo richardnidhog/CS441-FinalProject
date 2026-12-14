@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import webbrowser
 
 from PIL import Image
-from predict import Predictor
+from live_review import LivePredictor, OnlineError
 
 ROOT = Path(__file__).resolve().parent
 STATIC = {"/":"index.html", "/review.js":"review.js", "/review.css":"review.css",
@@ -32,10 +32,13 @@ def inspect_image(data):
         raise ValueError("Choose a readable JPEG, PNG, HEIC or WebP image up to 50 megapixels.") from exc
 
 
-def read_flyer(predictor, data, capture):
+def read_flyer(predictor, data, capture, use_vlm=False):
     inspect_image(data)
     try:
-        prediction, preview, streams = predictor.scan(BytesIO(data), capture)
+        if use_vlm:
+            prediction, preview, streams = predictor.scan(BytesIO(data), use_vlm=True)
+        else:
+            prediction, preview, streams = predictor.scan(BytesIO(data), capture)
     except (OSError, ValueError, SyntaxError) as exc:
         raise ValueError("This image could not be read. Try another file or a fresh photo.") from exc
     return dict(prediction=prediction, preview=base64.b64encode(preview).decode("ascii"),
@@ -105,7 +108,10 @@ class ReviewHandler(BaseHTTPRequestHandler):
         if not self.server.lock.acquire(timeout=25):
             return self.respond(503, {"error":"The scanner is still busy. Please retry in a moment."})
         try:
-            response = read_flyer(self.server.predictor, data, capture)
+            use_vlm = self.headers.get("X-FlyerSnap-Mode") == "vlm"
+            response = read_flyer(self.server.predictor, data, capture, use_vlm)
+        except OnlineError:
+            return self.respond(503, {"error":"Extraction failed. Check the server setup or try local OCR."})
         except ValueError as exc:
             return self.respond(400, {"error":str(exc)})
         except Exception:
@@ -124,7 +130,7 @@ def main():
     if not (args.run / "fusion.joblib").is_file():
         parser.error(f"Missing local model. Train with python stage4.py <new-directory> and use --run <new-directory>.")
     print("Loading FlyerSnap…", flush=True)
-    predictor = Predictor(args.run)
+    predictor = LivePredictor(args.run)
     if "title_mode" not in predictor.fitted:
         parser.error("Choose a Stage 4 run with --run.")
     with ReviewServer(args.port, predictor) as server:

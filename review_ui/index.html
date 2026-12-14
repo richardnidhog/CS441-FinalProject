@@ -31,7 +31,11 @@
   <section id="home" class="home">
     <div class="intro">
       <h1 tabindex="-1">Turn a flyer into<br><span>event details.</span></h1>
-      <p class="lead">Upload a flyer to extract the title, date, time, venue and admission. Check the details before you confirm.</p>
+      <p class="lead">Upload a flyer to extract the title, date, start time and venue. Check the details before you confirm.</p>
+      <div class="field"><label for="mode">Extraction method</label>
+        <select id="mode" autocomplete="off"><option value="ocr">Local OCR · On this computer</option><option value="vlm">OpenAI vision · Online</option></select>
+        <small id="privacy" hidden>Choosing a flyer or sample sends the image to OpenAI. API charges apply. Only share images you have permission to send.</small>
+      </div>
       <div class="drop" id="drop">
         <svg class="upload-icon"><use href="#upload"/></svg>
         <strong>Drop a flyer here</strong>
@@ -40,10 +44,6 @@
         <input type="file" id="file" accept="image/png,image/jpeg,image/heic,image/heif,image/webp,.heic,.heif" hidden>
       </div>
       <p id="error" class="warning" role="alert" hidden></p>
-      <details class="capture"><summary><svg><use href="#calendar"/></svg>Set photo date <small>Optional</small></summary>
-        <label for="capture">When was this image taken?</label><input type="date" id="capture">
-        <small>This helps with dates like “tomorrow”. Leave it blank to use the image metadata.</small>
-      </details>
     </div>
     <div class="art">
       <div class="posters" aria-hidden="true">
@@ -94,7 +94,7 @@
           <div class="field"><label for="start_time">Start time</label><input id="start_time" type="time"></div>
         </div>
         <div class="field"><label for="location">Venue</label><input id="location" maxlength="500" placeholder="Building, room or online location"></div>
-        <div class="field"><label for="free">Admission</label><select id="free"><option value="none">Not specified</option><option value="yes">Free</option><option value="no">Paid</option></select></div>
+        <div class="field" id="admissionRow" hidden><label for="admission_description">Admission description (optional)</label><input id="admission_description" maxlength="500"></div>
         <p id="hints" class="advice" aria-live="polite"></p>
         <label class="ack" id="incompleteRow" hidden><input type="checkbox" id="incomplete">Keep the missing details blank for now.</label>
         <div class="actions"><button type="button" id="clear" class="plain">Clear fields</button>
@@ -127,7 +127,7 @@
 </main>
 <dialog id="info" aria-labelledby="infoTitle">
   <h2 id="infoTitle">How it works</h2>
-  <ol><li>Choose a flyer or try the sample. The scanner reads the image on this computer.</li>
+  <ol><li>Local OCR keeps images on this computer. OpenAI vision sends the image to OpenAI and can also suggest admission details. Dates use the current local clock. Check inferred years carefully.</li>
     <li>Compare the suggested details with the flyer. Use <b>Detected text</b> to locate a line, or zoom in to read a room number.</li>
     <li>Check that the details belong to one event. Correct any mistakes, then confirm and copy your review.</li></ol>
   <p>For calendar export, confirm the venue’s time zone and download the .ics file. Open it in your calendar to import the event. Refreshing or cancelling clears the review. Downloads and clipboard copies remain.</p>
