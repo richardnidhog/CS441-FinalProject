@@ -2,7 +2,24 @@
 
 FlyerSnap reads a campus event flyer and proposes five calendar fields — title, date, start time, venue and admission status. This CS 441 proof of concept compares Tesseract and RapidOCR with logistic regression for event detection and text classification. A combined pipeline ranks venue candidates from both engines. Date, time and admission use parsing rules.
 
-**Review every prediction.** Stylised titles and incomplete venue details still need correction. The command-line program returns a candidate record for review. Calendar export is future work.
+**Review every prediction.** Stylised titles and incomplete venue details still need correction. Use the local review page to compare the suggestions with the flyer.
+
+## Stage 5 · Review a flyer
+
+With the Stage 4 model in `runs/title01` and English OCR data in `work/eng.traineddata`, launch the [review server](review.py) from the project root.
+
+```powershell
+.\.venv\Scripts\python.exe review.py --open
+```
+
+On a fresh checkout, follow [the setup instructions](#run-the-tests) and [reproduce training](#reproduce-training-and-inference) first. Then use `& $py review.py --run runs/localTitles --open`. The server listens on [127.0.0.1:4410](http://127.0.0.1:4410/). Use `--port` to choose another local port. Press Ctrl+C in the terminal to stop it.
+
+1. Choose **Try the sample flyer** or drop one JPEG, PNG, HEIC or WebP image up to 20 MB and 50 megapixels. The sample goes through the same OCR and prediction pipeline. Set the optional photo date before uploading if you know when a relative date was posted.
+2. Compare the five fields with the preview. In **Detected text**, switch between RapidOCR and Tesseract. Select a line to highlight it on the flyer. Check the year, room number and any competing sessions.
+3. Edit or clear fields. **Reset** restores the original suggestions. Check the extra prompt for ambiguous events. A title is required. Acknowledge any missing date, start time or venue to keep those fields blank.
+4. **Confirm details** shows the reviewed record. You can edit it again, copy it or start over. Cancelling, refreshing or leaving the page discards the review. Copies remain on your clipboard.
+
+The server processes images in memory. Corrections stay in the tab and do not change predictions or training labels. Confirmation creates no calendar event. Calendar export is planned for Stage 6.
 
 ## Current development model
 
